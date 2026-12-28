@@ -1,0 +1,117 @@
+:root {
+  color-scheme: dark;
+  --bg: #0a1424;
+  --panel: #101f36;
+  --line: #2a4365;
+  --text: #dbe7f5;
+  --muted: #93a9c4;
+  --accent: #5cc8ff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+a {
+  color: var(--accent);
+}
+button,
+select {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.launcher {
+  max-width: 640px;
+  margin: 10vh auto;
+  padding: 0 24px;
+}
+.check {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.check > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.check > header p {
+  margin: 0;
+  color: var(--muted);
+}
+.map {
+  flex: 1;
+  min-height: 0;
+}
+.results {
+  padding: 8px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.results table {
+  border-collapse: collapse;
+}
+.results :is(th, td) {
+  padding: 2px 16px 2px 0;
+  text-align: left;
+}
+.track-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.track {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.track svg {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+.track-label {
+  position: absolute;
+  left: 16px;
+  top: -10px;
+  font:
+    11px/14px ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre;
+}
+/* The map credit must stay readable on every map; tile providers require it. */
+.maplibregl-map .maplibregl-ctrl-attrib {
+  background: rgb(10 20 36 / 85%);
+  color: var(--text);
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--accent);
+}

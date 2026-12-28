@@ -1,0 +1,6 @@
+{
+  "center": [15, 42],
+  "zoom": 6,
+  "vectorTiles": "https://tiles.openfreemap.org/planet",
+  "rasterTiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+}
