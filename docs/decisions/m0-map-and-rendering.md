@@ -4,7 +4,7 @@
 
 | View | Source | Internet needed |
 |---|---|---|
-| Clean | OpenFreeMap vector tiles, showing only land, water and land borders | Yes for now; a saved local copy is planned for M3 |
+| Clean | OpenFreeMap vector tiles, showing only land, water and land borders | Only until the area is saved in the scenario editor |
 | Standard | OpenStreetMap's own image tiles | Always |
 
 Terms were read on 2026-12-28 from the projects' public repositories ([OpenStreetMap](https://github.com/openstreetmap/owg-website/blob/master/policies/tiles.md), [OpenFreeMap](https://github.com/hyperknot/openfreemap/blob/main/website/content/policies/tos.md)).
@@ -16,7 +16,7 @@ Consequences:
 
 1. Automated tests use a map with no tiles and fail if they contact any outside host.
 2. The map credit stays visible in the bottom-right corner. Later screens must not cover it, including the Down Bar and aircraft forms.
-3. A 10 x 10 degree area needs about 1,560 tiles up to zoom level 10, and a 5 x 5 degree area about 430. Both are within the tile limit. The size in MB has not been measured.
+3. A 10 x 10 degree area needs about 1,560 tiles up to zoom level 10, and a 5 x 5 degree area about 430. Both are within the tile limit, but the 50 MB limit is reached first. Measured on 2026-12-28: the demo area, about 17 x 10 degrees with its margin, could be saved up to zoom level 8 (212 tiles). Closer zoom levels show the same coastlines and borders with less detail.
 4. If a study must show an identical map to every participant, use the Clean view with a saved area. The Standard view can change at any time.
 
 ## Aircraft drawing: SVG

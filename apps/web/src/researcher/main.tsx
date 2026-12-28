@@ -92,7 +92,22 @@ function Researcher() {
               autoComplete="off"
             />
           </label>
-          <button type="submit">Load scenario</button>
+          <div className="controls">
+            <button type="submit">Load scenario</button>
+            <button
+              type="button"
+              disabled={scenarios.length === invalid.length}
+              onClick={(event) => {
+                const file = String(new FormData(event.currentTarget.form!).get('file'));
+                location.href = `/editor?file=${encodeURIComponent(file)}`;
+              }}
+            >
+              Edit scenario
+            </button>
+            <a className="button" href="/editor">
+              New scenario
+            </a>
+          </div>
           {invalid.map(({ file, problems }) => (
             <details key={file}>
               <summary>{file} cannot be used</summary>

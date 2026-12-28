@@ -12,20 +12,23 @@ createRoot(document.getElementById('root')!).render(
         : load a scenario and control the run.
       </li>
       <li>
+        <a href="/editor" target="_blank">
+          Scenario editor
+        </a>
+        : create a new scenario.
+      </li>
+      <li>
         <a href="/participant" target="_blank">
           Participant window
         </a>
         : move it to the participant's monitor and press F11 for full screen.
       </li>
     </ul>
-    <p>Setup checks for this computer:</p>
+    <p>Setup check for this computer:</p>
     <ul>
       <li>
         <a href="/bench">Aircraft drawing test</a>: measures how smoothly this computer draws 100
         and 200 aircraft.
-      </li>
-      <li>
-        <a href="/zones">Zone drawing check</a>: draw and edit the three zone shapes.
       </li>
     </ul>
   </main>,

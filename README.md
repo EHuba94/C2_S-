@@ -2,7 +2,7 @@
 
 A local simulation of an air-traffic command workstation, for cognitive workload research. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
-**Current state:** milestones 0 to 2 are complete. You can run a scenario file in two windows and export the CSV. The scenario editor, participant tools and interventions are not built yet.
+**Current state:** milestones 0 to 3 are complete. You can build scenarios in the editor, run them in two windows and export the CSV. The participant's tools and the interventions are not built yet.
 
 ## Run it
 
@@ -33,9 +33,26 @@ Every run is also kept in its own folder in `data/runs/`, whether or not you exp
 | `events.jsonl` | Events with exact times, one per line |
 | `scenario.json` | The scenario that was used |
 
-Scenario files are in `data/scenarios/`. Copy `demo.json` to make your own until the editor is ready.
+## Build a scenario
 
-`movementSpeedup` in a scenario sets how many times faster aircraft move on the map than their displayed speed. At true speed (`1`), an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
+In the researcher window, select **New scenario**, or choose a scenario and select **Edit scenario**.
+
+- **Aircraft:** select **Add aircraft**, click the map to place its waypoints in order, then select **Finish route**. **Duplicate** copies the selected aircraft with its route and gives it the next callsign.
+- **Zones:** choose a shape and draw it. Select a zone to move, reshape, rename, recolor or delete it.
+- **Settings:** duration, movement speedup, label fields, fields the participant can edit, and the map.
+- **Preview**, below the map, shows where every aircraft will be at any moment of the run.
+
+Nothing is saved until you select **Save**. Scenario files are in `data/scenarios/`.
+
+### Use the same map for every participant
+
+Online map data changes over time. With the Clean map, **Save this area** in Settings downloads the visible area plus a margin of half its size on each side, and the scenario then uses only that copy. It works without internet, and the participant cannot move the map outside it. Saved areas are up to about 80 MB each on disk, in `data/maps/`. To move such a scenario to another computer, copy its folder from there too.
+
+If the participant's window is more than about twice as wide or high as the editor's map, zoom out a little before saving the area. Otherwise the participant's map starts more zoomed in than you set.
+
+### Movement speedup
+
+**Movement speedup** (`movementSpeedup` in the file) sets how many times faster aircraft move on the map than their displayed speed. At true speed (`1`), an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
 
 ## Drawing test for the lab computer
 

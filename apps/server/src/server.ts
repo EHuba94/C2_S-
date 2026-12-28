@@ -3,9 +3,12 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
+import { parseScenario } from '@c2/core';
 import Fastify from 'fastify';
+import { ZodError } from 'zod';
+import { registerMapAreas } from './mapAreas';
 import { RunController } from './run/RunController';
-import { listScenarios } from './scenarios';
+import { createScenario, listScenarios, loadScenario, replaceScenario } from './scenarios';
 import { softwareVersion } from './version';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -15,7 +18,8 @@ const isLocal = (url: string) =>
   URL.canParse(url) && ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
 
 export function createServer(dataDir = join(root, 'data')) {
-  const app = Fastify();
+  const app = Fastify({ bodyLimit: 10 * 1024 * 1024 });
+  const scenariosDir = resolve(dataDir, 'scenarios');
   const controller = new RunController(resolve(dataDir), softwareVersion(root));
   app.addHook('onClose', () => controller.close());
 
@@ -38,7 +42,27 @@ export function createServer(dataDir = join(root, 'data')) {
   app.get('/api/map-config', async () =>
     JSON.parse(await readFile(join(root, 'config/map.json'), 'utf8')),
   );
-  app.get('/api/scenarios', () => listScenarios(join(resolve(dataDir), 'scenarios')));
+  app.setErrorHandler((error: Error, _, reply) =>
+    reply.code(error instanceof ZodError ? 400 : 500).send({ problems: [error.message] }),
+  );
+  registerMapAreas(app, resolve(dataDir, 'maps'));
+
+  app.get('/api/scenarios', () => listScenarios(scenariosDir));
+  app.get<{ Params: { file: string } }>('/api/scenarios/:file', (request) =>
+    loadScenario(scenariosDir, request.params.file),
+  );
+  app.post('/api/scenarios', async (request, reply) => {
+    const result = parseScenario(request.body);
+    if (!result.ok) return reply.code(400).send(result);
+    return { file: await createScenario(scenariosDir, result.scenario) };
+  });
+  app.put<{ Params: { file: string } }>('/api/scenarios/:file', async (request, reply) => {
+    const { file } = request.params;
+    const result = parseScenario(request.body);
+    if (!result.ok) return reply.code(400).send(result);
+    await replaceScenario(scenariosDir, file, result.scenario);
+    return { file };
+  });
   app.get<{ Params: { id: string } }>('/api/runs/:id/timeseries.csv', async (request, reply) => {
     const { id } = request.params;
     const csv = controller.csvOf(id);

@@ -10,6 +10,7 @@ import {
   type Scenario,
 } from '@c2/core';
 import type { WebSocket } from 'ws';
+import { isAreaSaved } from '../mapAreas';
 import { loadScenario } from '../scenarios';
 import { Run } from './Run';
 import { RunFolder } from './RunFolder';
@@ -96,6 +97,12 @@ export class RunController {
       throw new Error('Stop the current run before loading another scenario');
     }
     const { scenario } = result;
+    const { style, savedArea } = scenario.map;
+    if (style === 'clean' && savedArea && !isAreaSaved(join(this.dataDir, 'maps'), savedArea)) {
+      throw new Error(
+        `The saved map area "${savedArea}" is missing on this computer. Copy its folder to data/maps, or save the area again in the scenario editor.`,
+      );
+    }
     const time = { now: () => performance.now(), wall: () => Date.now() };
     const loaded: LoadedRun = {
       scenario,

@@ -156,6 +156,8 @@ Settle the uncertain parts before building on them.
 
 **Done when:** a researcher can build a 30-aircraft scenario without touching a file, and saving then loading gives an identical scenario.
 
+**Status:** complete, and covered by automated tests, including the 30-aircraft scenario. Intervention rules already in a file are kept when it is edited; the editor for them comes with M5.
+
 ### M4: Participant workstation (L)
 
 - Dark navy theme, Up Bar with logo and Local/UTC clocks, empty Down Bar, collapsible Left Side Panel.

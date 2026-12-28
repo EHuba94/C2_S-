@@ -10,6 +10,16 @@ export interface MapView {
   center?: { lon: number; lat: number };
   zoom?: number;
   canMove?: boolean;
+  /** Use this saved copy of the Clean map instead of the online one. */
+  savedArea?: string;
+  /** Never show places outside the saved area, where the sea would look like land. */
+  stayInSavedArea?: boolean;
+}
+
+export async function loadMapConfig(): Promise<MapConfig> {
+  const response = await fetch('/api/map-config');
+  if (!response.ok) throw new Error(`Map settings could not be loaded (${response.status})`);
+  return (await response.json()) as MapConfig;
 }
 
 /**
@@ -17,14 +27,21 @@ export interface MapView {
  * provider is slow or cannot be reached.
  */
 export async function createMap(container: HTMLElement, view: MapView): Promise<maplibregl.Map> {
-  const response = await fetch('/api/map-config');
-  if (!response.ok) throw new Error(`Map settings could not be loaded (${response.status})`);
-  const config = (await response.json()) as MapConfig;
+  const config = await loadMapConfig();
+  let maxBounds: [number, number, number, number] | undefined;
+  if (view.savedArea && view.style === 'clean') {
+    config.vectorTiles = new URL(
+      `/api/maps/${encodeURIComponent(view.savedArea)}`,
+      location.href,
+    ).href;
+    if (view.stayInSavedArea) maxBounds = (await (await fetch(config.vectorTiles)).json()).bounds;
+  }
   const map = new maplibregl.Map({
     container,
     style: mapStyles[view.style](config),
     center: view.center ?? config.center,
     zoom: view.zoom ?? config.zoom,
+    maxBounds,
     interactive: view.canMove ?? true,
     dragRotate: false,
     pitchWithRotate: false,

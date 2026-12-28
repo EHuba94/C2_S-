@@ -17,7 +17,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
       input: Object.fromEntries(
-        ['index', 'researcher', 'participant', 'bench', 'zones'].map((name) => [name, page(name)]),
+        ['index', 'researcher', 'participant', 'editor', 'bench'].map((name) => [name, page(name)]),
       ),
     },
   },

@@ -7,6 +7,9 @@ import { lonLatSchema, zoneSchema } from './zones';
 /** Raise this when the format changes, and convert older files in `parseScenario`. */
 export const SCENARIO_VERSION = 1;
 
+/** Also used as a folder name. */
+export const savedAreaSchema = z.string().regex(/^[\p{L}\p{N}_-]{1,80}$/u);
+
 const unique = (values: readonly string[]) => new Set(values).size === values.length;
 
 const uniqueBy = <T>(key: (item: T) => string, message: string) =>
@@ -14,7 +17,7 @@ const uniqueBy = <T>(key: (item: T) => string, message: string) =>
 
 const fieldList = z.array(z.enum(FIELD_NAMES)).refine(unique, 'A field is listed twice');
 
-const aircraftSchema = z.strictObject({
+export const aircraftSchema = z.strictObject({
   id: z.string().min(1),
   fields: fieldsSchema,
   /** The aircraft starts at the first waypoint, and circles after the last one. */
@@ -43,6 +46,8 @@ export const scenarioSchema = z
       center: lonLatSchema,
       zoom: z.number().min(0).max(18),
       participantCanMove: z.boolean().default(true),
+      /** Folder in `data/maps/` with a saved copy of the Clean map, so that it never changes. */
+      savedArea: savedAreaSchema.optional(),
     }),
     labelFields: fieldList,
     editableFields: fieldList,

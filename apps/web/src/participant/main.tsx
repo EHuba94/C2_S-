@@ -17,8 +17,15 @@ function SessionMap({ session }: { session: ParticipantSession }) {
     let stopDrawing: (() => void) | undefined;
     let cancelled = false;
     const style = styleFromUrl() ?? session.map.style;
-    const { center, zoom, participantCanMove: canMove } = session.map;
-    createMap(container.current!, { style, center, zoom, canMove }).then((created) => {
+    const { center, zoom, participantCanMove: canMove, savedArea } = session.map;
+    createMap(container.current!, {
+      style,
+      center,
+      zoom,
+      canMove,
+      savedArea,
+      stayInSavedArea: true,
+    }).then((created) => {
       if (cancelled) return created.remove();
       map = created;
       stopDrawing = drawAircraft(map, session, style, clock);

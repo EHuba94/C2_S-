@@ -99,6 +99,13 @@ button:disabled {
   height: 24px;
   fill: currentColor;
 }
+.track svg.clickable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.placing .track svg {
+  pointer-events: none;
+}
 .track-label {
   position: absolute;
   left: 16px;
@@ -171,4 +178,140 @@ button:disabled {
 .problem {
   color: #ff8a9d;
   white-space: pre-line;
+}
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  height: 100vh;
+}
+.editor-map {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.preview {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.preview input {
+  flex: 1;
+}
+.editor aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+.editor :is(h1, h3, p) {
+  margin: 0;
+}
+.editor h1 {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.editor h3 {
+  font-size: 14px;
+}
+.editor :is(header, section, fieldset) {
+  display: grid;
+  gap: 12px;
+}
+.editor fieldset {
+  gap: 8px 12px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.editor .columns {
+  grid-template-columns: 1fr 1fr;
+}
+.editor .controls {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.editor input:not([type='checkbox'], [type='range'], [type='color']) {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: inherit;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.field > span,
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.toggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.items {
+  display: grid;
+  flex-shrink: 0;
+  gap: 4px;
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.items button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.items small {
+  color: var(--muted);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+.waypoints {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+}
+.waypoints li > * {
+  display: inline-grid;
+  vertical-align: bottom;
+}
+.waypoints .field {
+  width: 110px;
+  margin-right: 8px;
+}
+.waypoint {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: #0a1424;
+  background: #ff7ac6;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: move;
 }

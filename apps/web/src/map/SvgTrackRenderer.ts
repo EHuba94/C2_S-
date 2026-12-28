@@ -17,7 +17,10 @@ export class SvgTrackRenderer implements TrackRenderer {
   private readonly overlay = document.createElement('div');
   private readonly elements = new Map<string, Elements>();
 
-  constructor(private readonly map: MapLibreMap) {
+  constructor(
+    private readonly map: MapLibreMap,
+    private readonly onClick?: (id: string) => void,
+  ) {
     this.overlay.className = 'track-overlay';
     map.getCanvasContainer().append(this.overlay);
   }
@@ -62,6 +65,14 @@ export class SvgTrackRenderer implements TrackRenderer {
     const label = document.createElement('div');
     label.className = 'track-label';
     icon.append(path);
+    if (this.onClick) {
+      icon.classList.add('clickable');
+      icon.addEventListener('click', (event) => {
+        // Otherwise the map behind the icon would treat it as a click on empty space.
+        event.stopPropagation();
+        this.onClick!(id);
+      });
+    }
     root.append(icon, label);
     this.overlay.append(root);
     const el: Elements = { root, icon, path, label, drawn: {} };

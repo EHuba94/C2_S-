@@ -1,13 +1,8 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Scenario } from '@c2/core';
+import { slug } from '../slug';
 import type { RunOutput } from './Run';
-
-const slug = (text: string) =>
-  text
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40);
 
 /** A file that keeps unsaved text and tries again with the next line if the disk fails. */
 class AppendFile {

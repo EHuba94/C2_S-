@@ -1,3 +1,4 @@
+import { shapeFromOutline, zoneOutline, type LonLat, type Zone, type ZoneShape } from '@c2/core';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
   TerraDraw,
@@ -9,10 +10,21 @@ import {
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 
-export type ZoneShape = 'freehand' | 'circle' | 'rectangle';
-export type ZoneTool = ZoneShape | 'select';
+export type ZoneTool = 'freehand' | 'circle' | 'rectangle';
 
+const KIND_OF_TOOL: Record<ZoneTool, ZoneShape['kind']> = {
+  freehand: 'polygon',
+  circle: 'circle',
+  rectangle: 'rectangle',
+};
+const TOOL_OF_KIND: Record<ZoneShape['kind'], ZoneTool> = {
+  polygon: 'freehand',
+  circle: 'circle',
+  rectangle: 'rectangle',
+};
 const DEFAULT_COLOR = '#ffb000';
+/** Six decimals are about 10 cm on the ground, and are accepted by the drawing library. */
+const round = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
 
 const zoneColor = (feature: GeoJSONStoreFeatures) =>
   (feature.properties.color ?? DEFAULT_COLOR) as `#${string}`;
@@ -30,22 +42,62 @@ const selectedStyle = {
   selectedPolygonOutlineWidth: 3,
 };
 
-/** Draws and edits zones. A new zone is selected for editing as soon as it is finished. */
+const readShape = (feature: GeoJSONStoreFeatures): ZoneShape => {
+  const [ring] = feature.geometry.coordinates as [number, number][][];
+  const outline = ring!.map(([lon, lat]): LonLat => ({ lon: round(lon), lat: round(lat) }));
+  return shapeFromOutline(KIND_OF_TOOL[feature.properties.mode as ZoneTool], outline);
+};
+
+const toFeature = ({ id, color, shape }: Zone): GeoJSONStoreFeatures => ({
+  id,
+  type: 'Feature',
+  geometry: {
+    type: 'Polygon',
+    coordinates: [zoneOutline(shape).map(({ lon, lat }) => [round(lon), round(lat)])],
+  },
+  properties: { mode: TOOL_OF_KIND[shape.kind], color },
+});
+
+/**
+ * Shows zones on the map and lets the user draw and reshape them. The caller owns the list of
+ * zones: it receives every change, and passes the current list to `sync`.
+ */
 export class ZoneEditor {
   private readonly draw: TerraDraw;
-  private selectedId: string | number | undefined;
+  private readonly shown = new Set<string>();
+  private selectedId: string | null = null;
+  private tool: ZoneTool | null = null;
 
-  constructor(map: MapLibreMap, onChange: () => void, onToolChange: (tool: ZoneTool) => void) {
+  constructor(
+    map: MapLibreMap,
+    on: {
+      drawn: (id: string, shape: ZoneShape) => void;
+      reshaped: (id: string, shape: ZoneShape) => void;
+    },
+  ) {
+    const reshape = { feature: { draggable: true, coordinates: { draggable: true } } };
     this.draw = new TerraDraw({
       adapter: new TerraDrawMapLibreGLAdapter({ map }),
+      idStrategy: {
+        isValidId: (id) => typeof id === 'string' && id !== '',
+        getId: () => crypto.randomUUID(),
+      },
       modes: [
         new TerraDrawFreehandMode({ styles: zoneStyle }),
         new TerraDrawCircleMode({ styles: zoneStyle }),
         new TerraDrawRectangleMode({ styles: zoneStyle }),
         new TerraDrawSelectMode({
-          styles: selectedStyle,
+          styles: {
+            ...selectedStyle,
+            selectionPointWidth: (point) => (this.showsHandle(point) ? 6 : 0),
+            selectionPointOutlineWidth: (point) => (this.showsHandle(point) ? 2 : 0),
+          },
+          // Selection and deletion are decided by the caller.
+          allowManualSelection: false,
+          allowManualDeselection: false,
+          keyEvents: null,
           flags: {
-            freehand: { feature: { draggable: true, coordinates: { draggable: true } } },
+            freehand: reshape,
             circle: { feature: { draggable: true, coordinates: { resizable: 'center-fixed' } } },
             rectangle: {
               feature: { draggable: true, coordinates: { resizable: 'opposite-fixed' } },
@@ -55,41 +107,65 @@ export class ZoneEditor {
       ],
     });
     this.draw.start();
-    this.draw.on('change', onChange);
-    this.draw.on('select', (id) => (this.selectedId = id));
-    this.draw.on('deselect', () => (this.selectedId = undefined));
-    this.draw.on('finish', (id, { action }) => {
-      if (action !== 'draw') return;
-      this.setTool('select');
-      onToolChange('select');
-      this.draw.selectFeature(id);
+    this.draw.on('finish', (featureId, { action }) => {
+      const id = String(featureId);
+      const shape = readShape(this.draw.getSnapshotFeature(featureId)!);
+      if (action !== 'draw') return on.reshaped(id, shape);
+      this.shown.add(id);
+      on.drawn(id, shape);
     });
-    this.setTool('select');
   }
 
-  setTool(tool: ZoneTool): void {
-    this.draw.setMode(tool);
-  }
+  /** Shows exactly these zones, with one of them selected or one drawing tool active. */
+  sync(zones: readonly Zone[], selectedId: string | null, tool: ZoneTool | null): void {
+    const removed = [...this.shown].filter((id) => !zones.some((zone) => zone.id === id));
+    if (removed.includes(this.selectedId ?? '')) this.deselect();
+    if (removed.length > 0) this.draw.removeFeatures(removed);
+    for (const id of removed) this.shown.delete(id);
 
-  setSelectedColor(color: string): void {
-    if (this.selectedId !== undefined) {
-      this.draw.updateFeatureProperties(this.selectedId, { color });
+    for (const zone of zones) {
+      if (!this.shown.has(zone.id)) {
+        const [added] = this.draw.addFeatures([toFeature(zone)]);
+        if (!added?.valid) console.error(`Zone "${zone.name}" cannot be shown: ${added?.reason}`);
+        else this.shown.add(zone.id);
+      } else if (this.draw.getSnapshotFeature(zone.id)?.properties.color !== zone.color) {
+        this.draw.updateFeatureProperties(zone.id, { color: zone.color });
+      }
+    }
+
+    if (tool !== this.tool || selectedId !== this.selectedId) {
+      this.deselect();
+      this.tool = tool;
+      if (tool) this.draw.setMode(tool);
+      else if (selectedId !== null && this.shown.has(selectedId)) {
+        this.draw.setMode('select');
+        this.draw.selectFeature(selectedId);
+        this.selectedId = selectedId;
+      } else this.draw.setMode('static');
     }
   }
 
-  deleteSelected(): void {
-    const id = this.selectedId;
-    if (id === undefined) return;
-    this.draw.deselectFeature(id);
-    this.draw.removeFeatures([id]);
-  }
-
-  /** Finished zones, without the drag handles that Terra Draw keeps alongside them. */
-  zones(): GeoJSONStoreFeatures[] {
-    return this.draw.getSnapshot().filter((f) => f.geometry.type === 'Polygon');
+  /** The topmost zone at a place on the map. */
+  zoneAt(point: { lng: number; lat: number }): string | null {
+    const ids = this.draw
+      .getFeaturesAtLngLat(point)
+      .map(({ id }) => String(id))
+      .filter((id) => this.shown.has(id));
+    return ids.at(-1) ?? null;
   }
 
   destroy(): void {
     this.draw.stop();
+  }
+
+  /** A circle has a point every few degrees. Four visible ones are enough to resize it. */
+  private showsHandle({ properties }: GeoJSONStoreFeatures): boolean {
+    const zone = this.draw.getSnapshotFeature(properties.selectionPointFeatureId as string);
+    return zone?.properties.mode !== 'circle' || Number(properties.index) % 16 === 0;
+  }
+
+  private deselect(): void {
+    if (this.selectedId !== null) this.draw.deselectFeature(this.selectedId);
+    this.selectedId = null;
   }
 }
