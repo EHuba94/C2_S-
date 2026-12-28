@@ -110,7 +110,7 @@ Settle the uncertain parts before building on them.
 
 - Set up the workspace, type checking, linting, tests, and one `npm start` command.
 - Draw 100 and 200 moving, rotating, labeled aircraft over the map and measure the frame rate **on the lab computer**.
-- Build a first Clean style (land, water and borders only) and choose its tile source (section 6).
+- Turn the Clean style check into a real style (land, water and borders only), read the tile providers' terms, and choose the tile source (section 6).
 - Confirm that Terra Draw can create and edit all three zone shapes.
 
 **Done when:** the renderer and tile source are chosen from measurements and recorded in the repo.
@@ -207,17 +207,17 @@ The event file is recommended because this data cannot be recovered later. React
 
 ## 6. Constraints and environment
 
-**Map tiles.** The PRD assumes internet access, so hosted tiles are acceptable for V1. Two points need attention:
+**Map tiles.** The PRD assumes internet access, so hosted tiles are acceptable for V1. A quick check during planning drew both views in MapLibre, without API keys: standard OSM image tiles, and a Clean style using only the background, water and border layers of OpenFreeMap's vector tiles. Borders at sea also appear in the Clean view and can be filtered out if unwanted. Two points need attention:
 
-- *Reproducibility:* hosted map data changes over time, so participants tested months apart could see different maps. For the Clean view, a local regional file (PMTiles format, extracted from OpenStreetMap data) removes this problem and also works offline. **Recommended if M0 shows it is practical.** The tile source is a configuration setting either way.
-- *Terms of use:* OpenStreetMap's public tile server has a usage policy, and visible attribution to OpenStreetMap is required. Read the [current policy](https://operations.osmfoundation.org/policies/tiles/) during M0, and do not bulk-download its tiles.
+- *Reproducibility:* hosted map data changes over time (OpenFreeMap's tile address carries a build date), so participants tested months apart could see different maps. For the Clean view, a local regional file (PMTiles format, extracted from OpenStreetMap data) removes this problem and also works offline. **Recommended if M0 shows it is practical.** The tile source is a configuration setting either way.
+- *Terms of use:* OpenStreetMap's public tile server has a usage policy, and visible attribution to OpenStreetMap is required. The terms could not be opened while writing this plan. During M0, read the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) and the [OpenFreeMap terms](https://openfreemap.org/tos/), and do not bulk-download tiles from either.
 
 **Development in the cloud session.** Node 22, Python 3.13 and Chromium are available, which covers building and automated tests. It cannot answer everything:
 
 | Check | Where |
 |---|---|
 | Logic, CSV accuracy, two-window sync | Cloud session, automated |
-| Map appearance with real tiles | Cloud session only if the tile hosts are allowed (blocked when this plan was written); otherwise the lab computer |
+| Map appearance with real tiles | Cloud session (OpenStreetMap and OpenFreeMap tile hosts are now allowed), then the lab computer |
 | 60 fps, two physical monitors, real workload model | Lab computer only |
 
 Automated tests use a small built-in map, so they never depend on a tile server.
