@@ -2,7 +2,7 @@
 
 A local simulation of an air-traffic command workstation, for cognitive workload research. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
-**Current state:** milestone 0 (setup checks) is complete. The simulation itself is not built yet.
+**Current state:** milestones 0 (setup checks) and 1 (simulation core) are complete. The core is tested but not connected to a screen yet; that is milestone 2.
 
 ## Run it
 

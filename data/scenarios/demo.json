@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "Demo",
+  "durationSeconds": 300,
+  "map": {
+    "style": "clean",
+    "center": { "lon": 15, "lat": 42 },
+    "zoom": 7,
+    "participantCanMove": true
+  },
+  "labelFields": ["callsign", "speed", "altitude"],
+  "editableFields": ["speed", "altitude", "targetAltitude"],
+  "aircraft": [
+    {
+      "id": "a1",
+      "fields": {
+        "callsign": "CIV101",
+        "type": "Commercial",
+        "speed": 450,
+        "altitude": 34000,
+        "targetAltitude": 36000,
+        "destination": "Rome",
+        "eta": "14:35"
+      },
+      "route": [
+        { "lon": 13.2, "lat": 43.4 },
+        { "lon": 14.6, "lat": 42.9 },
+        { "lon": 15.2, "lat": 42.2 }
+      ],
+      "holdingRadiusNm": 6
+    },
+    {
+      "id": "a2",
+      "fields": {
+        "callsign": "HELO7",
+        "type": "Helicopter",
+        "speed": 140,
+        "altitude": 2500,
+        "targetAltitude": 2500,
+        "destination": "Pescara",
+        "eta": "14:20"
+      },
+      "route": [
+        { "lon": 14.9, "lat": 42.0 },
+        { "lon": 14.75, "lat": 42.1 }
+      ],
+      "holdingRadiusNm": 2
+    },
+    {
+      "id": "a3",
+      "fields": {
+        "callsign": "VIPER1",
+        "type": "Fighter Jet",
+        "speed": 600,
+        "altitude": 28000,
+        "targetAltitude": 20000,
+        "destination": "Patrol East",
+        "eta": "14:15"
+      },
+      "route": [
+        { "lon": 17.0, "lat": 41.2 },
+        { "lon": 16.2, "lat": 42.4 },
+        { "lon": 15.4, "lat": 42.8 },
+        { "lon": 15.9, "lat": 43.1 }
+      ],
+      "holdingRadiusNm": 8
+    }
+  ],
+  "zones": [
+    {
+      "id": "z1",
+      "name": "Training area",
+      "color": "#ffb000",
+      "shape": { "kind": "circle", "center": { "lon": 15.8, "lat": 42.6 }, "radiusNm": 20 }
+    }
+  ],
+  "rules": [
+    {
+      "name": "DECLUTTER",
+      "match": [{ "field": "altitude", "min": 30000 }],
+      "trigger": { "on": "signal", "signal": "HIGH_LOAD" },
+      "revert": { "on": "signal", "signal": "NORMAL_LOAD" },
+      "effect": { "kind": "hide" }
+    },
+    {
+      "name": "HIGHLIGHT",
+      "match": [{ "field": "type", "isOneOf": ["Fighter Jet"] }],
+      "trigger": { "on": "time", "atSecond": 60 },
+      "revert": { "on": "duration", "seconds": 30 },
+      "effect": { "kind": "color", "color": "#ffb000" }
+    }
+  ]
+}

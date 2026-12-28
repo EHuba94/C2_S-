@@ -21,7 +21,7 @@ Each point has a default so that work is not blocked. The first five affect the 
 | # | Question | Default in this plan | Needed by |
 |---|---|---|---|
 | Q1 | How many aircraft at once, and how long is a run? The PRD asks for 60 fps but gives no count. | Design for 100 aircraft and 60 minutes; stress-test at 200 | M0 |
-| Q2 | Do `Altitude` and `ETA` change by themselves during a run? | No. They show the configured value until the participant edits it | M1 |
+| Q2 | Do `Altitude` and `ETA` change by themselves during a run? | **Confirmed: no.** They show the configured value until the participant edits it | M1 |
 | Q3 | Can the participant pan and zoom? If so, two participants may see different aircraft. | A per-scenario switch, on by default. `visible_tracks` counts aircraft not hidden by an intervention, even if they are off-screen | M3 |
 | Q4 | What happens when two interventions overlap? | Both apply. "Hide" beats color. For two colors, the rule higher in the list wins. The CSV joins names: `DECLUTTER\|HIGHLIGHT` | M5 |
 | Q5 | Is one row per second enough? The base columns count clicks but do not record what was clicked, the exact time, or which field was edited. | Keep the CSV exactly as specified, and also save a local event file with exact times (section 5.4) | M2 |
@@ -125,6 +125,8 @@ Settle the uncertain parts before building on them.
 
 **Done when:** unit tests show the same scenario and time always give the same position, there is no jump on entering the holding circle, and pausing does not shift later motion.
 
+**Status:** complete. An example scenario is in `data/scenarios/demo.json`.
+
 ### M2: End-to-end skeleton (M)
 
 - Server, WebSocket connection, and both windows opening from one launcher page.
@@ -137,6 +139,7 @@ Settle the uncertain parts before building on them.
 ### M3: Scenario editor (L)
 
 - Aircraft list, waypoint placement and dragging, Duplicate Aircraft.
+- Route lines drawn from the simulation's own path. Aircraft fly the shortest path on the globe, which looks slightly curved on the map over long legs, so a straight line would not match.
 - Zone drawing with name and color.
 - Selectors for label fields, editable fields and map style; duration.
 - Save, load and duplicate scenarios. Invalid files give a clear message.
