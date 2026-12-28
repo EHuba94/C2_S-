@@ -40,7 +40,13 @@ Smaller defaults, easy to change later:
 - **Participant zone and field edits** affect the current run only, never the saved scenario.
 - **All aircraft** are present from `t = 0`.
 - **Before the start and after the end**, the participant sees the map without aircraft. While paused, the aircraft stay visible and stand still.
+- **Turns at waypoints:** the path has sharp corners, but the icon turns gradually over two seconds.
 - **Units:** knots, feet, UTC. The interface is in English.
+
+Changes to the PRD requested on 2026-12-28:
+
+- **Export on demand.** The CSV no longer downloads by itself when a run ends (PRD 5.1 and 5.6). The researcher exports it with a button. Every run is still saved in `data/runs/`.
+- **Movement speedup.** A scenario setting moves aircraft faster on the map than their displayed speed, because true speeds are barely visible on a wide-area map. Clock, schedule and CSV stay in real time. Displayed speed and ETA therefore do not match the distance covered on the map.
 
 ## 3. Architecture
 
@@ -131,7 +137,7 @@ Settle the uncertain parts before building on them.
 ### M2: End-to-end skeleton (M)
 
 - Server, WebSocket connection, and both windows opening from one launcher page.
-- Start, Pause, and Stop & Export controlling the participant window.
+- Start, Pause and Stop controlling the participant window, and Export CSV after the run.
 - Aircraft with icons and labels, loaded from a hand-written scenario file.
 - CSV logger with the column registry and all eight base columns. Those without a feature behind them yet report zero or `NONE`.
 
@@ -144,7 +150,7 @@ Settle the uncertain parts before building on them.
 - Aircraft list, waypoint placement and dragging, Duplicate Aircraft.
 - Route lines drawn from the simulation's own path. Aircraft fly the shortest path on the globe, which looks slightly curved on the map over long legs, so a straight line would not match.
 - Zone drawing with name and color.
-- Selectors for label fields, editable fields and map style; duration.
+- Selectors for label fields, editable fields and map style; duration; movement speedup.
 - Save, load and duplicate scenarios. Invalid files give a clear message.
 - Save the study area of the Clean map to disk, within OpenFreeMap's download limits.
 
@@ -208,7 +214,7 @@ Each run gets a folder in `data/runs/`:
 
 | File | Content | In the PRD? |
 |---|---|---|
-| `timeseries.csv` | The one-second table, also downloaded in the Researcher window | Yes |
+| `timeseries.csv` | The one-second table. **Export CSV** in the Researcher window downloads it | Yes, but see section 2 |
 | `events.jsonl` | Every click, edit, alert, signal and intervention change, with exact time and target | **Addition** (Q5) |
 | `scenario.json` | Exact copy of the scenario used. The software version and participant code are in the first line of the event file | **Addition** |
 

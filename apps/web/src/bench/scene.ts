@@ -39,8 +39,11 @@ export function createScene(count: number, area: Bounds, color: string): BenchTr
   });
 }
 
+/** Moves the aircraft clearly, as in a scenario with a movement speedup. */
+const MOVEMENT_SPEEDUP = 20;
+
 export const sceneAt = (scene: readonly BenchTrack[], seconds: number): TrackView[] =>
   scene.map(({ entry, speedKt, view }) => ({
     ...view,
-    ...holdingPoseAt(entry, speedKt, 5, seconds / 3600),
+    ...holdingPoseAt(entry, speedKt * MOVEMENT_SPEEDUP, 15, seconds / 3600),
   }));

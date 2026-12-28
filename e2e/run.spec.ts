@@ -25,6 +25,12 @@ async function openWindows(page: Page, scenario: string, participantCode = '') {
   return participant;
 }
 
+async function exportCsv(page: Page): Promise<Download> {
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Export CSV' }).click();
+  return downloading;
+}
+
 const places = (participant: Page) =>
   participant
     .locator('.track')
@@ -69,9 +75,13 @@ test('start, pause, resume, stop: the participant follows and the CSV is exact',
   await press(page, 'Resume');
   await expect.poll(() => places(participant)).not.toEqual(frozen);
   await page.waitForTimeout(1200);
-  const downloading = page.waitForEvent('download');
-  await press(page, 'Stop & Export');
-  const download = await downloading;
+  const downloads: Download[] = [];
+  page.on('download', (item) => downloads.push(item));
+  await press(page, 'Stop');
+  await expect(status(page)).toHaveText('Ended');
+  await page.waitForTimeout(500);
+  expect(downloads, 'nothing downloads until asked').toEqual([]);
+  const download = await exportCsv(page);
   expect(download.suggestedFilename()).toMatch(/_Long-test_P07\.csv$/);
   await expect(participant.locator('.track')).toHaveCount(0);
 
@@ -102,21 +112,19 @@ test('start, pause, resume, stop: the participant follows and the CSV is exact',
   expect(events[3]).toMatchObject({ reason: 'stopped' });
 });
 
-test('a run ends by itself and downloads the CSV once', async ({ page }) => {
+test('a run ends by itself and its CSV can be exported, also after a reload', async ({ page }) => {
   const participant = await openWindows(page, 'short.json');
   const downloads: Download[] = [];
   page.on('download', (download) => downloads.push(download));
   await press(page, 'Start');
   await expect(status(page)).toHaveText('Ended', { timeout: 6000 });
   await expect(participant.locator('.track')).toHaveCount(0);
-  await expect.poll(() => downloads.length).toBe(1);
-  const gaps = await checkCsv(downloads[0]!, 3);
-  for (const gap of gaps) expect(Math.abs(gap - 1000)).toBeLessThanOrEqual(2);
+  await page.waitForTimeout(500);
+  expect(downloads, 'nothing downloads until asked').toEqual([]);
 
   await page.reload();
-  await expect(status(page)).toHaveText('Ended');
-  await page.waitForTimeout(300);
-  expect(downloads).toHaveLength(1);
+  const gaps = await checkCsv(await exportCsv(page), 3);
+  for (const gap of gaps) expect(Math.abs(gap - 1000)).toBeLessThanOrEqual(2);
 });
 
 test('a participant window opened or reloaded during a run joins at the right time', async ({
@@ -133,7 +141,7 @@ test('a participant window opened or reloaded during a run joins at the right ti
   await second.goto('/participant?style=blank');
   await expect(second.locator('.track')).toHaveCount(3);
   await expect.poll(async () => await places(second)).toEqual(await places(participant));
-  await press(page, 'Stop & Export');
+  await press(page, 'Stop');
 });
 
 test('starting needs a participant window, and broken scenarios are explained', async ({

@@ -18,17 +18,8 @@ const formatTime = (seconds: number) =>
 
 const csvUrl = (outputId: string) => `/api/runs/${encodeURIComponent(outputId)}/timeseries.csv`;
 
-function download(outputId: string) {
-  const link = document.createElement('a');
-  link.href = csvUrl(outputId);
-  link.download = '';
-  link.click();
-}
-
 function Researcher() {
   const connection = useRef<Connection>(null);
-  /** The run this window has seen running, so that reloading the page does not download again. */
-  const activeRun = useRef<string | null>(null);
   const [connected, setConnected] = useState(false);
   const [state, setState] = useState<State>();
   const [problem, setProblem] = useState('');
@@ -40,13 +31,6 @@ function Researcher() {
       (message) => {
         if (message.type === 'problem') return setProblem(message.message);
         setState(message);
-        const { run } = message;
-        if (run?.status === 'running' || run?.status === 'paused') {
-          activeRun.current = run.outputId;
-        } else if (run?.status === 'ended' && run.outputId === activeRun.current) {
-          activeRun.current = null;
-          download(run.outputId!);
-        }
       },
       (isConnected) => {
         setConnected(isConnected);
@@ -141,8 +125,8 @@ function Researcher() {
           </dl>
           {run.saveProblem && (
             <p role="alert" className="problem">
-              Results are not being saved to disk: {run.saveProblem}. The CSV will still download at
-              the end.
+              Results are not being saved to disk: {run.saveProblem}. You can still export the CSV
+              at the end.
             </p>
           )}
           {run.status !== 'ended' && (
@@ -157,7 +141,7 @@ function Researcher() {
                 Pause
               </button>
               <button disabled={!inProgress} onClick={() => send({ type: 'stop' })}>
-                Stop &amp; Export
+                Stop
               </button>
             </div>
           )}
@@ -170,12 +154,16 @@ function Researcher() {
             </p>
           )}
           {run.status === 'ended' && run.outputId && (
-            <p>
-              Results are saved in <code>data/runs/{run.outputId}</code>.{' '}
-              <a href={csvUrl(run.outputId)} download>
-                Download the CSV again
-              </a>
-            </p>
+            <>
+              <div className="controls">
+                <a className="button" href={csvUrl(run.outputId)} download>
+                  Export CSV
+                </a>
+              </div>
+              <p>
+                All results are also kept in <code>data/runs/{run.outputId}</code>.
+              </p>
+            </>
           )}
         </section>
       )}

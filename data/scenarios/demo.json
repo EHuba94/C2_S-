@@ -2,9 +2,13 @@
   "version": 1,
   "name": "Demo",
   "durationSeconds": 300,
+  "movementSpeedup": 20,
   "map": {
     "style": "clean",
-    "center": { "lon": 15, "lat": 42 },
+    "center": {
+      "lon": 15,
+      "lat": 42
+    },
     "zoom": 6.5,
     "participantCanMove": true
   },
@@ -23,11 +27,36 @@
         "eta": "14:35"
       },
       "route": [
-        { "lon": 13.2, "lat": 43.4 },
-        { "lon": 14.6, "lat": 42.9 },
-        { "lon": 15.2, "lat": 42.2 }
+        {
+          "lon": 10.6,
+          "lat": 43.6
+        },
+        {
+          "lon": 12.6,
+          "lat": 43.1
+        },
+        {
+          "lon": 14.4,
+          "lat": 42.6
+        },
+        {
+          "lon": 16.4,
+          "lat": 42.9
+        },
+        {
+          "lon": 18.0,
+          "lat": 41.6
+        },
+        {
+          "lon": 16.2,
+          "lat": 40.9
+        },
+        {
+          "lon": 14.6,
+          "lat": 41.4
+        }
       ],
-      "holdingRadiusNm": 6
+      "holdingRadiusNm": 12
     },
     {
       "id": "a2",
@@ -41,10 +70,24 @@
         "eta": "14:20"
       },
       "route": [
-        { "lon": 14.9, "lat": 42.0 },
-        { "lon": 14.75, "lat": 42.1 }
+        {
+          "lon": 14.2,
+          "lat": 42.5
+        },
+        {
+          "lon": 14.9,
+          "lat": 42.1
+        },
+        {
+          "lon": 15.6,
+          "lat": 41.9
+        },
+        {
+          "lon": 16.0,
+          "lat": 42.2
+        }
       ],
-      "holdingRadiusNm": 2
+      "holdingRadiusNm": 5
     },
     {
       "id": "a3",
@@ -58,12 +101,40 @@
         "eta": "14:15"
       },
       "route": [
-        { "lon": 17.0, "lat": 41.2 },
-        { "lon": 16.2, "lat": 42.4 },
-        { "lon": 15.4, "lat": 42.8 },
-        { "lon": 15.9, "lat": 43.1 }
+        {
+          "lon": 18.8,
+          "lat": 41.0
+        },
+        {
+          "lon": 17.4,
+          "lat": 42.0
+        },
+        {
+          "lon": 16.2,
+          "lat": 43.2
+        },
+        {
+          "lon": 14.6,
+          "lat": 43.4
+        },
+        {
+          "lon": 13.2,
+          "lat": 42.3
+        },
+        {
+          "lon": 12.4,
+          "lat": 41.4
+        },
+        {
+          "lon": 14.0,
+          "lat": 41.0
+        },
+        {
+          "lon": 15.4,
+          "lat": 42.0
+        }
       ],
-      "holdingRadiusNm": 8
+      "holdingRadiusNm": 15
     }
   ],
   "zones": [
@@ -71,23 +142,57 @@
       "id": "z1",
       "name": "Training area",
       "color": "#ffb000",
-      "shape": { "kind": "circle", "center": { "lon": 15.8, "lat": 42.6 }, "radiusNm": 20 }
+      "shape": {
+        "kind": "circle",
+        "center": {
+          "lon": 15.8,
+          "lat": 42.6
+        },
+        "radiusNm": 20
+      }
     }
   ],
   "rules": [
     {
       "name": "DECLUTTER",
-      "match": [{ "field": "altitude", "min": 30000 }],
-      "trigger": { "on": "signal", "signal": "HIGH_LOAD" },
-      "revert": { "on": "signal", "signal": "NORMAL_LOAD" },
-      "effect": { "kind": "hide" }
+      "match": [
+        {
+          "field": "altitude",
+          "min": 30000
+        }
+      ],
+      "trigger": {
+        "on": "signal",
+        "signal": "HIGH_LOAD"
+      },
+      "revert": {
+        "on": "signal",
+        "signal": "NORMAL_LOAD"
+      },
+      "effect": {
+        "kind": "hide"
+      }
     },
     {
       "name": "HIGHLIGHT",
-      "match": [{ "field": "type", "isOneOf": ["Fighter Jet"] }],
-      "trigger": { "on": "time", "atSecond": 60 },
-      "revert": { "on": "duration", "seconds": 30 },
-      "effect": { "kind": "color", "color": "#ffb000" }
+      "match": [
+        {
+          "field": "type",
+          "isOneOf": ["Fighter Jet"]
+        }
+      ],
+      "trigger": {
+        "on": "time",
+        "atSecond": 60
+      },
+      "revert": {
+        "on": "duration",
+        "seconds": 30
+      },
+      "effect": {
+        "kind": "color",
+        "color": "#ffb000"
+      }
     }
   ]
 }

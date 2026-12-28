@@ -6,10 +6,18 @@ import type { Scenario } from '../scenario/scenario';
  */
 export type ParticipantSession = Pick<
   Scenario,
-  'map' | 'labelFields' | 'editableFields' | 'aircraft' | 'zones'
+  'map' | 'movementSpeedup' | 'labelFields' | 'editableFields' | 'aircraft' | 'zones'
 > & { id: string };
 
 export const createParticipantSession = (
   id: string,
-  { map, labelFields, editableFields, aircraft, zones }: Scenario,
-): ParticipantSession => ({ id, map, labelFields, editableFields, aircraft, zones });
+  { map, movementSpeedup, labelFields, editableFields, aircraft, zones }: Scenario,
+): ParticipantSession => ({
+  id,
+  map,
+  movementSpeedup,
+  labelFields,
+  editableFields,
+  aircraft,
+  zones,
+});

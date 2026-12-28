@@ -145,5 +145,6 @@
         "color": "#ffb000"
       }
     }
-  ]
+  ],
+  "movementSpeedup": 20
 }

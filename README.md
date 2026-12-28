@@ -22,9 +22,10 @@ Then open <http://127.0.0.1:4400>.
 
 1. Open the **Participant window**, move it to the participant's monitor and press F11 for full screen.
 2. Open the **Researcher window**, choose a scenario and select **Load scenario**.
-3. Use **Start**, **Pause** and **Stop & Export**. The run also ends by itself when its time is up.
+3. Use **Start**, **Pause** and **Stop**. The run also ends by itself when its time is up.
+4. When the run has ended, select **Export CSV** if you want to download the table.
 
-The CSV downloads when the run ends. Each run also gets its own folder in `data/runs/`:
+Every run is also kept in its own folder in `data/runs/`, whether or not you export it:
 
 | File | Content |
 |---|---|
@@ -33,6 +34,8 @@ The CSV downloads when the run ends. Each run also gets its own folder in `data/
 | `scenario.json` | The scenario that was used |
 
 Scenario files are in `data/scenarios/`. Copy `demo.json` to make your own until the editor is ready.
+
+`movementSpeedup` in a scenario sets how many times faster aircraft move on the map than their displayed speed. At true speed (`1`), an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
 
 ## Drawing test for the lab computer
 

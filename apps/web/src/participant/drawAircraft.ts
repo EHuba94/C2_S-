@@ -13,7 +13,7 @@ export function drawAircraft(
 ): () => void {
   const renderer = new SvgTrackRenderer(map);
   const aircraft = session.aircraft.map((item) => ({
-    flight: createFlight(item),
+    flight: createFlight(item, session.movementSpeedup),
     view: {
       id: item.id,
       type: item.fields.type,

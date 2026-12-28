@@ -33,6 +33,11 @@ export const scenarioSchema = z
     version: z.literal(SCENARIO_VERSION),
     name: z.string().trim().min(1).max(100),
     durationSeconds: z.number().int().positive().max(86_400),
+    /**
+     * How many times faster than their displayed speed aircraft move on the map. True speeds are
+     * hardly visible on a map of a large area. The run clock and the CSV are not affected.
+     */
+    movementSpeedup: z.number().min(1).max(100).default(1),
     map: z.strictObject({
       style: z.enum(['clean', 'standard']),
       center: lonLatSchema,
