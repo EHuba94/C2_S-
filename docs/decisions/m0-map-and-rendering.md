@@ -19,7 +19,7 @@ Consequences:
 3. A 10 x 10 degree area needs about 1,560 tiles up to zoom level 10, and a 5 x 5 degree area about 430. Both are within the tile limit. The size in MB has not been measured.
 4. If a study must show an identical map to every participant, use the Clean view with a saved area. The Standard view can change at any time.
 
-## Aircraft drawing: awaiting the lab computer
+## Aircraft drawing: SVG passes on the Clean map, Standard map pending
 
 Two methods are built behind the same `TrackRenderer` interface: one SVG icon and text label per aircraft, or everything painted on a single canvas.
 
@@ -34,9 +34,20 @@ First measurement, in the cloud session, with no map tiles, a 1400 x 850 window 
 
 "Work per frame" covers only our own code, not the time the browser needs to paint. These numbers come from a virtual screen, so they do not replace the lab test.
 
-**Provisional choice: SVG.** It matches the PRD's request for SVG icons and makes clicks and highlighting simpler. It becomes final if the lab computer shows "Smooth at 60 fps: Yes" for SVG with 200 aircraft. Otherwise, use Canvas if that passes. The method not chosen is then deleted.
+**Provisional choice: SVG.** It matches the PRD's request for SVG icons and makes clicks and highlighting simpler. It becomes final if the lab computer shows "Smooth at 60 fps: Yes" for SVG with 200 aircraft on both maps. Otherwise, use Canvas if that passes. The method not chosen is then deleted.
 
-Lab results: _to be added_
+### Lab results
+
+Clean map, Windows with Edge 159, window 1528 x 698 at 125% scale, 10 seconds per test:
+
+| Method | Aircraft | Frames per second | Late frames | Longest frame | Work per frame | Smooth |
+|---|---|---|---|---|---|---|
+| SVG | 100 | 60.0 | 0% | 17.5 ms | 0.60 ms | Yes |
+| SVG | 200 | 60.0 | 0% | 17.2 ms | 1.53 ms | Yes |
+| Canvas | 100 | 60.0 | 0% | 18.6 ms | 1.48 ms | Yes |
+| Canvas | 200 | 60.0 | 0% | 17.1 ms | 2.27 ms | Yes |
+
+Standard map: _to be added_
 
 ## Zone drawing: Terra Draw confirmed
 

@@ -115,7 +115,7 @@ Settle the uncertain parts before building on them.
 
 **Done when:** the renderer and tile source are chosen from measurements and recorded in the repo.
 
-**Status:** built. Waiting for the drawing test on the lab computer. Results are in the [M0 decisions](decisions/m0-map-and-rendering.md).
+**Status:** built. The lab drawing test passes on the Clean map; the Standard map test is pending. Results are in the [M0 decisions](decisions/m0-map-and-rendering.md).
 
 ### M1: Simulation core (M)
 
