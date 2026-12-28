@@ -108,10 +108,10 @@ button:disabled {
   white-space: pre;
 }
 /* The map credit must stay readable on every map; tile providers require it. */
-.maplibregl-map .maplibregl-ctrl-attrib {
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: rgb(10 20 36 / 85%);
   color: var(--text);
 }
-.maplibregl-map .maplibregl-ctrl-attrib a {
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib a {
   color: var(--accent);
 }
