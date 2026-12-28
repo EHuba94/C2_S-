@@ -66,7 +66,7 @@ Smaller defaults, easy to change later:
 | **Aircraft position is a pure function of simulation time**: `positionAt(aircraft, t)` | Motion is identical on every run, whatever the frame rate. The server sends only the clock; each window draws at full speed. Easy to test. | Stepping positions every tick: accumulates error and must stream every position |
 | **Displayed fields are stored separately from flight data** | The PRD requires that editing `Speed` changes the label but not the motion. Separate data makes a mistake here impossible, rather than something to remember. | One shared `speed` value |
 | **MapLibre GL JS** | The Clean view needs a vector map whose roads and labels can be removed. MapLibre also draws the standard OSM image tiles, so one library covers both. | Leaflet: has no built-in vector map support |
-| **Aircraft drawn in an overlay above the map**, behind a `TrackRenderer` interface | Real SVG icons, simple click handling, labels that overlap freely. The interface lets us switch to canvas if M0 measurements require it. | Deciding without measuring |
+| **Aircraft drawn in an overlay above the map**, behind a `TrackRenderer` interface | Real SVG icons, simple click handling, labels that overlap freely. Passed the M0 lab test. | Painting on one canvas: also passed, but makes clicks and highlighting harder |
 
 ### 3.2 Technology
 
@@ -115,7 +115,7 @@ Settle the uncertain parts before building on them.
 
 **Done when:** the renderer and tile source are chosen from measurements and recorded in the repo.
 
-**Status:** built. The lab drawing test passes on the Clean map; the Standard map test is pending. Results are in the [M0 decisions](decisions/m0-map-and-rendering.md).
+**Status:** complete. SVG drawing was chosen from the lab results in the [M0 decisions](decisions/m0-map-and-rendering.md).
 
 ### M1: Simulation core (M)
 
@@ -244,7 +244,7 @@ V1 builds the connection points, not the features.
 
 | Risk | Effect | Response |
 |---|---|---|
-| Frame rate drops with many labeled aircraft | Distorts the workload being measured | Measure in M0; canvas renderer as fallback |
+| Frame rate drops with many labeled aircraft | Distorts the workload being measured | Passed in M0; measure again in M6 on the participant's monitor; canvas version kept in git history as fallback |
 | Participant screen reveals the experiment state | Biases the participant | No run timer, rule name or signal status is sent to the participant window |
 | Map data changes during a study | Participants see different maps | Local map file for the Clean view |
 | Log timing drifts or skips | Unusable data | Clock-based sampler, full-length test in M6 |

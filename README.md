@@ -2,7 +2,7 @@
 
 A local simulation of an air-traffic command workstation, for cognitive workload research. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
-**Current state:** milestone 0, setup checks only. The simulation itself is not built yet.
+**Current state:** milestone 0 (setup checks) is complete. The simulation itself is not built yet.
 
 ## Run it
 
@@ -21,7 +21,7 @@ Then open <http://127.0.0.1:4400>.
 ## Drawing test for the lab computer
 
 1. Open **Aircraft drawing test** on the monitor the participant will use, and maximize the window.
-2. Select **Start test** and leave the window visible for about 45 seconds.
+2. Select **Start test** and leave the window visible for about 25 seconds.
 3. Select **Copy results** and save the text.
 4. Repeat with the standard map: <http://127.0.0.1:4400/bench?style=standard>
 

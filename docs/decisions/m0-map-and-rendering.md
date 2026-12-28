@@ -19,9 +19,9 @@ Consequences:
 3. A 10 x 10 degree area needs about 1,560 tiles up to zoom level 10, and a 5 x 5 degree area about 430. Both are within the tile limit. The size in MB has not been measured.
 4. If a study must show an identical map to every participant, use the Clean view with a saved area. The Standard view can change at any time.
 
-## Aircraft drawing: SVG passes on the Clean map, Standard map pending
+## Aircraft drawing: SVG
 
-Two methods are built behind the same `TrackRenderer` interface: one SVG icon and text label per aircraft, or everything painted on a single canvas.
+Two methods were built behind the same `TrackRenderer` interface: one SVG icon and text label per aircraft, or everything painted on a single canvas.
 
 First measurement, in the cloud session, with no map tiles, a 1400 x 850 window and 6 seconds per test:
 
@@ -34,7 +34,7 @@ First measurement, in the cloud session, with no map tiles, a 1400 x 850 window 
 
 "Work per frame" covers only our own code, not the time the browser needs to paint. These numbers come from a virtual screen, so they do not replace the lab test.
 
-**Provisional choice: SVG.** It matches the PRD's request for SVG icons and makes clicks and highlighting simpler. It becomes final if the lab computer shows "Smooth at 60 fps: Yes" for SVG with 200 aircraft on both maps. Otherwise, use Canvas if that passes. The method not chosen is then deleted.
+**Decision: SVG.** It matches the PRD's request for SVG icons, makes clicks and highlighting simpler, and passed the agreed test: "Smooth at 60 fps" (at least 58 frames per second and under 1% late frames) with 200 aircraft on both maps. The canvas version was removed; it remains in git history at commit `964cbc9`.
 
 ### Lab results
 
@@ -47,7 +47,20 @@ Clean map, Windows with Edge 159, window 1528 x 698 at 125% scale, 10 seconds pe
 | Canvas | 100 | 60.0 | 0% | 18.6 ms | 1.48 ms | Yes |
 | Canvas | 200 | 60.0 | 0% | 17.1 ms | 2.27 ms | Yes |
 
-Standard map: _to be added_
+Standard map, same settings:
+
+| Method | Aircraft | Frames per second | Late frames | Longest frame | Work per frame | Smooth |
+|---|---|---|---|---|---|---|
+| SVG | 100 | 60.0 | 0% | 19.4 ms | 1.09 ms | Yes |
+| SVG | 200 | 59.5 | 0.8% | 33.6 ms | 1.77 ms | Yes |
+| Canvas | 100 | 60.0 | 0% | 18.2 ms | 1.61 ms | Yes |
+| Canvas | 200 | 60.0 | 0% | 17.0 ms | 2.36 ms | Yes |
+
+### Limits of this result
+
+- SVG with 200 aircraft on the Standard map passed narrowly: 0.8% late frames against a limit of 1%, about 5 frames in 10 seconds. Canvas had none. At 100 aircraft, the number V1 is designed for, SVG had no late frames.
+- The window was small (1528 x 698), and it is not confirmed that this was the participant's monitor. A larger one takes more work to draw, so repeat the test there.
+- The map did not move during the test. Panning and zooming with many aircraft have not been measured.
 
 ## Zone drawing: Terra Draw confirmed
 

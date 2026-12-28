@@ -1,18 +1,13 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { CanvasTrackRenderer } from '../map/CanvasTrackRenderer';
 import { SvgTrackRenderer } from '../map/SvgTrackRenderer';
 import { createScene, sceneAt } from './scene';
 import { summarize, type FrameStats } from './stats';
-
-export const RENDERERS = { SVG: SvgTrackRenderer, Canvas: CanvasTrackRenderer };
-export type RendererName = keyof typeof RENDERERS;
 
 const WARM_UP_MS = 1000;
 
 /** Draws the scene for `seconds` and measures the time between frames. */
 export function measure(
   map: MapLibreMap,
-  name: RendererName,
   count: number,
   color: string,
   seconds: number,
@@ -28,7 +23,7 @@ export function measure(
     },
     color,
   );
-  const renderer = new RENDERERS[name](map);
+  const renderer = new SvgTrackRenderer(map);
   const intervals: number[] = [];
   const work: number[] = [];
   return new Promise<FrameStats>((resolve, reject) => {

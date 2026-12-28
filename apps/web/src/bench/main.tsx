@@ -4,22 +4,16 @@ import { createRoot } from 'react-dom/client';
 import { createMap, styleFromUrl } from '../map/createMap';
 import { TRACK_COLORS } from '../map/styles';
 import '../theme.css';
-import { measure, type RendererName } from './measure';
+import { measure } from './measure';
 import type { FrameStats } from './stats';
 
-const CASES: { renderer: RendererName; count: number }[] = [
-  { renderer: 'SVG', count: 100 },
-  { renderer: 'SVG', count: 200 },
-  { renderer: 'Canvas', count: 100 },
-  { renderer: 'Canvas', count: 200 },
-];
+const COUNTS = [100, 200];
 const seconds = Number(new URLSearchParams(location.search).get('seconds') ?? 10);
 const style = styleFromUrl();
 
-type Row = (typeof CASES)[number] & FrameStats;
+type Row = { count: number } & FrameStats;
 
 const COLUMNS: [string, (row: Row) => string][] = [
-  ['Drawing method', (r) => r.renderer],
   ['Aircraft', (r) => String(r.count)],
   ['Frames per second', (r) => r.fps.toFixed(1)],
   ['Late frames', (r) => `${r.latePercent.toFixed(1)}%`],
@@ -66,10 +60,10 @@ function Bench() {
     setRunning(true);
     setRows([]);
     try {
-      for (const [i, test] of CASES.entries()) {
-        setStatus(`Test ${i + 1} of ${CASES.length}: ${test.renderer}, ${test.count} aircraft`);
-        const stats = await measure(map!, test.renderer, test.count, TRACK_COLORS[style], seconds);
-        setRows((done) => [...done, { ...test, ...stats }]);
+      for (const [i, count] of COUNTS.entries()) {
+        setStatus(`Test ${i + 1} of ${COUNTS.length}: ${count} aircraft`);
+        const stats = await measure(map!, count, TRACK_COLORS[style], seconds);
+        setRows((done) => [...done, { count, ...stats }]);
       }
       setStatus('Finished.');
     } catch (error) {
@@ -85,7 +79,7 @@ function Bench() {
           Start test
         </button>
         <button
-          disabled={rows.length < CASES.length}
+          disabled={rows.length < COUNTS.length}
           onClick={() =>
             navigator.clipboard.writeText(asText(rows)).then(
               () => setStatus('Results copied.'),
@@ -110,7 +104,7 @@ function Bench() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.renderer + row.count}>
+                <tr key={row.count}>
                   {COLUMNS.map(([title, value]) => (
                     <td key={title}>{value(row)}</td>
                   ))}
