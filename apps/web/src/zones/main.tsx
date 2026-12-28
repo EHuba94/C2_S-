@@ -21,10 +21,11 @@ function ZoneCheck() {
   useEffect(() => {
     let map: MapLibreMap | undefined;
     let cancelled = false;
-    createMap(container.current!, styleFromUrl()).then(
-      (loaded) => {
+    createMap(container.current!, { style: styleFromUrl() ?? 'clean' }).then(
+      async (loaded) => {
         map = loaded;
-        if (cancelled) return loaded.remove();
+        await loaded.once('load');
+        if (cancelled) return;
         const created = new ZoneEditor(
           loaded,
           () => setStatus(`Zones: ${created.zones().length}`),

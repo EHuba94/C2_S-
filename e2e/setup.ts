@@ -6,9 +6,9 @@ import { test as base, expect } from '@playwright/test';
  */
 export const test = base.extend<{ localOnly: void }>({
   localOnly: [
-    async ({ page }, use) => {
+    async ({ context }, use) => {
       const outside: string[] = [];
-      await page.route(
+      await context.route(
         (url) => url.protocol.startsWith('http') && url.hostname !== '127.0.0.1',
         (route) => {
           outside.push(route.request().url());
@@ -16,7 +16,7 @@ export const test = base.extend<{ localOnly: void }>({
         },
       );
       const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
+      context.on('weberror', (error) => errors.push(error.error().message));
       await use();
       expect(outside, 'requests to outside hosts').toEqual([]);
       expect(errors, 'page errors').toEqual([]);

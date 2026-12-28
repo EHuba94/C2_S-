@@ -1,6 +1,7 @@
 node_modules/
 dist/
 data/runs/
+e2e/data/runs/
 test-results/
 playwright-report/
 *.log

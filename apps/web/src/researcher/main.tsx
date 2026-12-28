@@ -1,0 +1,186 @@
+import type { ResearcherCommand, ResearcherMessage, RunStatus, ScenarioListItem } from '@c2/core';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createRoot } from 'react-dom/client';
+import { connect, type Connection } from '../connect';
+import '../theme.css';
+
+type State = Extract<ResearcherMessage, { type: 'state' }>;
+
+const STATUS_TEXT: Record<RunStatus, string> = {
+  ready: 'Ready to start',
+  running: 'Running',
+  paused: 'Paused',
+  ended: 'Ended',
+};
+
+const formatTime = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+const csvUrl = (outputId: string) => `/api/runs/${encodeURIComponent(outputId)}/timeseries.csv`;
+
+function download(outputId: string) {
+  const link = document.createElement('a');
+  link.href = csvUrl(outputId);
+  link.download = '';
+  link.click();
+}
+
+function Researcher() {
+  const connection = useRef<Connection>(null);
+  /** The run this window has seen running, so that reloading the page does not download again. */
+  const activeRun = useRef<string | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [state, setState] = useState<State>();
+  const [problem, setProblem] = useState('');
+  const [scenarios, setScenarios] = useState<ScenarioListItem[]>([]);
+
+  useEffect(() => {
+    const opened = connect<ResearcherMessage>(
+      '/ws/researcher',
+      (message) => {
+        if (message.type === 'problem') return setProblem(message.message);
+        setState(message);
+        const { run } = message;
+        if (run?.status === 'running' || run?.status === 'paused') {
+          activeRun.current = run.outputId;
+        } else if (run?.status === 'ended' && run.outputId === activeRun.current) {
+          activeRun.current = null;
+          download(run.outputId!);
+        }
+      },
+      (isConnected) => {
+        setConnected(isConnected);
+        if (!isConnected) return;
+        fetch('/api/scenarios')
+          .then((response) => response.json())
+          .then(setScenarios, (error: Error) => setProblem(error.message));
+      },
+    );
+    connection.current = opened;
+    return () => opened.close();
+  }, []);
+
+  const send = (command: ResearcherCommand) => {
+    setProblem('');
+    connection.current?.send(command);
+  };
+  const load = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    send({
+      type: 'load',
+      file: String(form.get('file')),
+      participantCode: String(form.get('participantCode')),
+    });
+  };
+
+  if (!connected || !state) {
+    return <main className="researcher">Connecting to the simulation server…</main>;
+  }
+  const { run, participantConnected } = state;
+  const inProgress = run?.status === 'running' || run?.status === 'paused';
+  const invalid = scenarios.filter(({ problems }) => problems.length > 0);
+
+  return (
+    <main className="researcher">
+      <h1>Researcher</h1>
+      {!inProgress && (
+        <form onSubmit={load}>
+          <label>
+            Scenario
+            <select name="file" required>
+              {scenarios
+                .filter(({ problems }) => problems.length === 0)
+                .map(({ file, name }) => (
+                  <option key={file} value={file}>
+                    {name} ({file})
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Participant code (optional)
+            <input
+              name="participantCode"
+              maxLength={20}
+              pattern="[A-Za-z0-9_\-]*"
+              title="Letters, digits, dashes and underscores"
+              autoComplete="off"
+            />
+          </label>
+          <button type="submit">Load scenario</button>
+          {invalid.map(({ file, problems }) => (
+            <details key={file}>
+              <summary>{file} cannot be used</summary>
+              <pre>{problems.join('\n')}</pre>
+            </details>
+          ))}
+        </form>
+      )}
+      {problem && (
+        <p role="alert" className="problem">
+          {problem}
+        </p>
+      )}
+      {run && (
+        <section>
+          <h2>{run.scenarioName}</h2>
+          <dl>
+            <dt>Status</dt>
+            <dd role="status">{STATUS_TEXT[run.status]}</dd>
+            <dt>Time</dt>
+            <dd>
+              {formatTime(run.seconds)} of {formatTime(run.durationSeconds)}
+            </dd>
+            <dt>Participant</dt>
+            <dd>{run.participantCode || 'No code'}</dd>
+            <dt>Participant window</dt>
+            <dd className={participantConnected ? '' : 'problem'}>
+              {participantConnected ? 'Connected' : 'Not connected'}
+            </dd>
+          </dl>
+          {run.saveProblem && (
+            <p role="alert" className="problem">
+              Results are not being saved to disk: {run.saveProblem}. The CSV will still download at
+              the end.
+            </p>
+          )}
+          {run.status !== 'ended' && (
+            <div className="controls">
+              <button
+                disabled={run.status === 'running' || !participantConnected}
+                onClick={() => send({ type: 'start' })}
+              >
+                {run.status === 'paused' ? 'Resume' : 'Start'}
+              </button>
+              <button disabled={run.status !== 'running'} onClick={() => send({ type: 'pause' })}>
+                Pause
+              </button>
+              <button disabled={!inProgress} onClick={() => send({ type: 'stop' })}>
+                Stop &amp; Export
+              </button>
+            </div>
+          )}
+          {!participantConnected && run.status !== 'ended' && (
+            <p>
+              <a href="/participant" target="_blank">
+                Open the participant window
+              </a>{' '}
+              to continue.
+            </p>
+          )}
+          {run.status === 'ended' && run.outputId && (
+            <p>
+              Results are saved in <code>data/runs/{run.outputId}</code>.{' '}
+              <a href={csvUrl(run.outputId)} download>
+                Download the CSV again
+              </a>
+            </p>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Researcher />);

@@ -5,7 +5,7 @@
   "map": {
     "style": "clean",
     "center": { "lon": 15, "lat": 42 },
-    "zoom": 7,
+    "zoom": 6.5,
     "participantCanMove": true
   },
   "labelFields": ["callsign", "speed", "altitude"],

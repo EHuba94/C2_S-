@@ -4,7 +4,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@c2/core": "0.0.0",
     "@fastify/static": "11.0.0",
+    "@fastify/websocket": "11.3.8",
     "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2"
   }
 }

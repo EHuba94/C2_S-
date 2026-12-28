@@ -7,9 +7,18 @@ const page = (name: string) => fileURLToPath(new URL(`${name}.html`, import.meta
 export default defineConfig({
   plugins: [react()],
   worker: { format: 'es' },
-  server: { proxy: { '/api': 'http://127.0.0.1:4400' } },
+  server: {
+    proxy: {
+      '/api': 'http://127.0.0.1:4400',
+      '/ws': { target: 'ws://127.0.0.1:4400', ws: true },
+    },
+  },
   build: {
     chunkSizeWarningLimit: 2000,
-    rollupOptions: { input: { index: page('index'), bench: page('bench'), zones: page('zones') } },
+    rollupOptions: {
+      input: Object.fromEntries(
+        ['index', 'researcher', 'participant', 'bench', 'zones'].map((name) => [name, page(name)]),
+      ),
+    },
   },
 });

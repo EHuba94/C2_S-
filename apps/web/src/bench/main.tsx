@@ -9,7 +9,7 @@ import type { FrameStats } from './stats';
 
 const COUNTS = [100, 200];
 const seconds = Number(new URLSearchParams(location.search).get('seconds') ?? 10);
-const style = styleFromUrl();
+const style = styleFromUrl() ?? 'clean';
 
 type Row = { count: number } & FrameStats;
 
@@ -41,10 +41,11 @@ function Bench() {
   useEffect(() => {
     let created: MapLibreMap | undefined;
     let cancelled = false;
-    createMap(container.current!, style).then(
-      (loaded) => {
+    createMap(container.current!, { style }).then(
+      async (loaded) => {
         created = loaded;
-        if (cancelled) return loaded.remove();
+        await loaded.once('load');
+        if (cancelled) return;
         setMap(loaded);
         setStatus('Maximize this window, then start. Keep it visible until the test ends.');
       },

@@ -24,7 +24,7 @@ Each point has a default so that work is not blocked. The first five affect the 
 | Q2 | Do `Altitude` and `ETA` change by themselves during a run? | **Confirmed: no.** They show the configured value until the participant edits it | M1 |
 | Q3 | Can the participant pan and zoom? If so, two participants may see different aircraft. | A per-scenario switch, on by default. `visible_tracks` counts aircraft not hidden by an intervention, even if they are off-screen | M3 |
 | Q4 | What happens when two interventions overlap? | Both apply. "Hide" beats color. For two colors, the rule higher in the list wins. The CSV joins names: `DECLUTTER\|HIGHLIGHT` | M5 |
-| Q5 | Is one row per second enough? The base columns count clicks but do not record what was clicked, the exact time, or which field was edited. | Keep the CSV exactly as specified, and also save a local event file with exact times (section 5.4) | M2 |
+| Q5 | Is one row per second enough? The base columns count clicks but do not record what was clicked, the exact time, or which field was edited. | **Confirmed:** keep the CSV exactly as specified, and also save a local event file with exact times (section 5.4) | M2 |
 
 Smaller defaults, easy to change later:
 
@@ -39,6 +39,7 @@ Smaller defaults, easy to change later:
 - **A form closed by an intervention** does not reopen afterwards, and unsaved text in it is lost.
 - **Participant zone and field edits** affect the current run only, never the saved scenario.
 - **All aircraft** are present from `t = 0`.
+- **Before the start and after the end**, the participant sees the map without aircraft. While paused, the aircraft stay visible and stand still.
 - **Units:** knots, feet, UTC. The interface is in English.
 
 ## 3. Architecture
@@ -88,7 +89,7 @@ packages/core/        No browser or server code; fully unit-tested
   scenario/           Schema, validation, version upgrades
   simulation/         positionAt, waypoint routes, holding pattern, run clock
   interventions/      Rule matching, triggers, effects registry
-  logging/            Column registry, one file per metric
+  logging/            Column registry, all metrics in one file
   protocol/           Message types shared by server and browser
 apps/server/          Run controller, WebSocket, signal API, file storage
 apps/web/
@@ -135,6 +136,8 @@ Settle the uncertain parts before building on them.
 - CSV logger with the column registry and all eight base columns. Those without a feature behind them yet report zero or `NONE`.
 
 **Done when:** an automated test starts, pauses and stops a run across two windows and checks the downloaded CSV row by row.
+
+**Status:** complete. Zones are counted in the CSV but not drawn on the participant's map until M4. The event file records the run itself (start, pause, resume, end) until M4 and M5 add clicks, edits, alerts and signals.
 
 ### M3: Scenario editor (L)
 
@@ -195,7 +198,7 @@ Signal names are plain text matched against the scenario's rules, so the model c
 
 ### 5.3 CSV logger
 
-Each column is one entry: name, type (cumulative, instantaneous or snapshot), and a function that reads the value. Adding a column means adding one file.
+Each column is one line in `packages/core/src/logging/columns.ts`: a name plus its type, which is cumulative (total so far), instantaneous (count in the last second) or snapshot (value read when the row is written).
 
 The sampler compares elapsed time against the clock instead of trusting a one-second timer. If the computer stalls, each missed second is still written, stamped with the time it was due. Triggers due in a given second are applied before that second's row is written.
 
@@ -207,7 +210,7 @@ Each run gets a folder in `data/runs/`:
 |---|---|---|
 | `timeseries.csv` | The one-second table, also downloaded in the Researcher window | Yes |
 | `events.jsonl` | Every click, edit, alert, signal and intervention change, with exact time and target | **Addition** (Q5) |
-| `scenario.json` | Copy of the scenario used, plus the software version | **Addition** |
+| `scenario.json` | Exact copy of the scenario used. The software version and participant code are in the first line of the event file | **Addition** |
 
 The event file is recommended because this data cannot be recovered later. Reaction time to an alert, for example, cannot be measured below one second from the CSV alone. The researcher can enter an optional participant code at the start, used in the file name.
 

@@ -1,19 +1,55 @@
 import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
 import Fastify from 'fastify';
+import { RunController } from './run/RunController';
+import { listScenarios } from './scenarios';
+import { softwareVersion } from './version';
 
-const root = new URL('../../../', import.meta.url);
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 
-export function createServer() {
+/** True for addresses of this computer, on any port. */
+const isLocal = (url: string) =>
+  URL.canParse(url) && ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
+
+export function createServer(dataDir = join(root, 'data')) {
   const app = Fastify();
-  app.register(fastifyStatic, {
-    root: fileURLToPath(new URL('apps/web/dist/', root)),
-    extensions: ['html'],
+  const controller = new RunController(resolve(dataDir), softwareVersion(root));
+  app.addHook('onClose', () => controller.close());
+
+  // Any website open on this computer could otherwise reach the server and control a run.
+  app.addHook('onRequest', async (request, reply) => {
+    const { host, origin } = request.headers;
+    if (!isLocal(`http://${host}`) || (origin !== undefined && !isLocal(origin))) {
+      return reply.code(403).send('Only pages from this computer are allowed');
+    }
   });
+
+  app.register(fastifyStatic, { root: join(root, 'apps/web/dist'), extensions: ['html'] });
+  app.register(fastifyWebsocket);
+  app.register(async (routes) => {
+    routes.get('/ws/researcher', { websocket: true }, (ws) => controller.addResearcher(ws));
+    routes.get('/ws/participant', { websocket: true }, (ws) => controller.addParticipant(ws));
+  });
+
   // Read on every request, so the map source can be changed without rebuilding.
   app.get('/api/map-config', async () =>
-    JSON.parse(await readFile(new URL('config/map.json', root), 'utf8')),
+    JSON.parse(await readFile(join(root, 'config/map.json'), 'utf8')),
   );
+  app.get('/api/scenarios', () => listScenarios(join(resolve(dataDir), 'scenarios')));
+  app.get<{ Params: { id: string } }>('/api/runs/:id/timeseries.csv', async (request, reply) => {
+    const { id } = request.params;
+    const csv = controller.csvOf(id);
+    if (csv === null) return reply.code(404).send('This run is no longer loaded. See data/runs.');
+    return reply
+      .type('text/csv; charset=utf-8')
+      .header(
+        'content-disposition',
+        `attachment; filename*=UTF-8''${encodeURIComponent(`${id}.csv`)}`,
+      )
+      .send(csv);
+  });
   return app;
 }

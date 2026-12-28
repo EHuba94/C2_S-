@@ -2,7 +2,7 @@
 
 A local simulation of an air-traffic command workstation, for cognitive workload research. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
-**Current state:** milestones 0 (setup checks) and 1 (simulation core) are complete. The core is tested but not connected to a screen yet; that is milestone 2.
+**Current state:** milestones 0 to 2 are complete. You can run a scenario file in two windows and export the CSV. The scenario editor, participant tools and interventions are not built yet.
 
 ## Run it
 
@@ -17,6 +17,22 @@ npm start
 ```
 
 Then open <http://127.0.0.1:4400>.
+
+## Run a session
+
+1. Open the **Participant window**, move it to the participant's monitor and press F11 for full screen.
+2. Open the **Researcher window**, choose a scenario and select **Load scenario**.
+3. Use **Start**, **Pause** and **Stop & Export**. The run also ends by itself when its time is up.
+
+The CSV downloads when the run ends. Each run also gets its own folder in `data/runs/`:
+
+| File | Content |
+|---|---|
+| `timeseries.csv` | The same table as the download, one row per second |
+| `events.jsonl` | Events with exact times, one per line |
+| `scenario.json` | The scenario that was used |
+
+Scenario files are in `data/scenarios/`. Copy `demo.json` to make your own until the editor is ready.
 
 ## Drawing test for the lab computer
 
