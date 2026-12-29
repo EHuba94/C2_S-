@@ -1,5 +1,7 @@
 import {
+  applyAction,
   createClock,
+  createLiveState,
   pauseClock,
   secondsAt,
   startClock,
@@ -8,6 +10,8 @@ import {
   updateClock,
   type EventDetails,
   type EventType,
+  type LiveState,
+  type ParticipantAction,
   type RunClock,
   type RunSnapshot,
   type Scenario,
@@ -32,6 +36,8 @@ export interface RunOutput {
  * never counted in a second that had passed before it happened.
  */
 export class Run {
+  /** What the participant has changed so far. */
+  live: LiveState;
   private clock: RunClock;
   private nextSecond = 0;
   private output: RunOutput | null = null;
@@ -44,6 +50,7 @@ export class Run {
     private readonly startDetails: EventDetails = {},
   ) {
     this.clock = createClock(scenario.durationSeconds);
+    this.live = createLiveState(scenario);
   }
 
   get status() {
@@ -82,6 +89,22 @@ export class Run {
     if (stopped === this.clock) return;
     this.clock = stopped;
     this.record('run_ended', { reason: 'stopped' });
+  }
+
+  /** Applies and records what the participant did. Input counts only while the run is going. */
+  handle(action: ParticipantAction): void {
+    this.advance();
+    if (this.clock.status !== 'running') return;
+    if (action.type === 'click') {
+      const { type, ...details } = action;
+      const callsign = this.live.fields[action.aircraftId ?? '']?.callsign;
+      return this.record(type, { ...details, callsign });
+    }
+    if (action.type === 'safety_alert') return this.record(action.type);
+    const change = applyAction(this.live, action, this.scenario.editableFields);
+    if (!change) return;
+    this.live = change.state;
+    this.record(change.event.type, change.event.details);
   }
 
   record(type: EventType, details: EventDetails = {}): void {
@@ -131,7 +154,7 @@ export class Run {
       activeInterventions: [],
       totalTracks: this.scenario.aircraft.length,
       visibleTracks: this.scenario.aircraft.length,
-      totalZones: this.scenario.zones.length,
+      totalZones: this.live.zones.length,
     };
   }
 }

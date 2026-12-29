@@ -18,10 +18,20 @@ export function zoneOutline(shape: ZoneShape): LonLat[] {
   }
 }
 
+/**
+ * Freehand drawing starts with the same corner several times. Dragging it later would move only
+ * one of them and leave a spike.
+ */
+const withoutRepeats = (corners: LonLat[]) =>
+  corners.filter(({ lon, lat }, i) => {
+    const previous = corners.at(i - 1)!;
+    return lon !== previous.lon || lat !== previous.lat;
+  });
+
 /** Reads a zone back from a closed outline that was drawn or changed on the map. */
 export function shapeFromOutline(kind: ZoneShape['kind'], outline: readonly LonLat[]): ZoneShape {
   const corners = outline.slice(0, -1);
-  if (kind === 'polygon') return { kind, corners };
+  if (kind === 'polygon') return { kind, corners: withoutRepeats(corners) };
   const lons = corners.map(({ lon }) => lon);
   const lats = corners.map(({ lat }) => lat);
   const southWest = { lon: Math.min(...lons), lat: Math.min(...lats) };

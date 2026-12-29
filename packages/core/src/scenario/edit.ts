@@ -89,7 +89,12 @@ export const removeAircraft = (scenario: Scenario, id: string): Scenario => ({
   aircraft: scenario.aircraft.filter((item) => item.id !== id),
 });
 
-export const addZone = (scenario: Scenario, id: string, shape: Zone['shape']): Scenario => {
+// The zone functions also work on the state of a run, which holds zones but is not a scenario.
+interface HasZones {
+  readonly zones: readonly Zone[];
+}
+
+export const addZone = <T extends HasZones>(scenario: T, id: string, shape: Zone['shape']): T => {
   const names = new Set(scenario.zones.map(({ name }) => name));
   let number = scenario.zones.length + 1;
   while (names.has(`Zone ${number}`)) number++;
@@ -97,12 +102,16 @@ export const addZone = (scenario: Scenario, id: string, shape: Zone['shape']): S
   return { ...scenario, zones: [...scenario.zones, zone] };
 };
 
-export const updateZone = (scenario: Scenario, id: string, change: Partial<Zone>): Scenario => ({
+export const updateZone = <T extends HasZones>(
+  scenario: T,
+  id: string,
+  change: Partial<Zone>,
+): T => ({
   ...scenario,
   zones: scenario.zones.map((zone) => (zone.id === id ? { ...zone, ...change } : zone)),
 });
 
-export const removeZone = (scenario: Scenario, id: string): Scenario => ({
+export const removeZone = <T extends HasZones>(scenario: T, id: string): T => ({
   ...scenario,
   zones: scenario.zones.filter((zone) => zone.id !== id),
 });

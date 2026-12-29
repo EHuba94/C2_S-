@@ -91,7 +91,7 @@ test('start, pause, resume, stop: the participant follows and the CSV is exact',
   expect(pauses).toHaveLength(1);
   expect(pauses[0]).toBeGreaterThan(2500);
 
-  const folder = `e2e/.data/runs/${download.suggestedFilename().replace('.csv', '')}`;
+  const folder = `e2e/.data/4499/runs/${download.suggestedFilename().replace('.csv', '')}`;
   expect(await readFile(`${folder}/timeseries.csv`, 'utf8')).toBe(
     await readFile(await download.path(), 'utf8'),
   );

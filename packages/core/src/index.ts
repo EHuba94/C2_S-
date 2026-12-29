@@ -1,5 +1,6 @@
 export * from './scenario/edit';
 export * from './scenario/fields';
+export * from './scenario/fieldText';
 export * from './scenario/rules';
 export * from './scenario/scenario';
 export * from './scenario/zoneOutline';
@@ -13,5 +14,7 @@ export * from './logging/columns';
 export * from './logging/events';
 export * from './logging/TimeSeries';
 export * from './protocol/messages';
+export * from './protocol/participantActions';
 export * from './protocol/participantSession';
+export * from './runtime/liveState';
 export * from './tracks/label';

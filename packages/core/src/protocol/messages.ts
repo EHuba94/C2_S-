@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { RunStatus } from '../simulation/clock';
+import type { LiveState } from '../runtime/liveState';
 import type { ParticipantSession } from './participantSession';
 
 /** What the researcher window can ask for. The participant window cannot send these. */
@@ -36,6 +37,7 @@ export type ResearcherMessage =
 
 export type ParticipantMessage =
   | { type: 'session'; session: ParticipantSession | null }
+  | { type: 'live'; live: LiveState }
   | { type: 'clock'; status: RunStatus; seconds: number };
 
 export interface ScenarioListItem {

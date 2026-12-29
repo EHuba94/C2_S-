@@ -115,3 +115,15 @@ describe('route lines', () => {
     line.slice(1).forEach(({ lon }, i) => expect(Math.abs(lon - line[i]!.lon)).toBeLessThan(5));
   });
 });
+
+it('drops corners that repeat the one before, as freehand drawing produces', () => {
+  const [a, b, c] = [
+    { lon: 1, lat: 1 },
+    { lon: 2, lat: 1 },
+    { lon: 2, lat: 2 },
+  ];
+  expect(shapeFromOutline('polygon', [a, a, a, b, c, c, a])).toEqual({
+    kind: 'polygon',
+    corners: [a, b, c],
+  });
+});

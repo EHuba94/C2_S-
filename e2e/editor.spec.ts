@@ -224,7 +224,10 @@ test('freehand zone: draw, reshape, and reload unchanged', async ({ page, reques
   const second = area(await save(page, request));
   if (second.shape.kind !== 'polygon') throw new Error('Not a polygon');
   expect(second.shape.corners).toHaveLength(first.shape.corners.length);
-  expect(second.shape.corners).not.toEqual(first.shape.corners);
+  // The whole first corner has moved. A copy left behind would show as a spike.
+  const [moved] = first.shape.corners;
+  expect(second.shape.corners).not.toContainEqual(moved);
+  expect(second.shape.corners.slice(1)).toEqual(first.shape.corners.slice(1));
 
   await page.reload();
   await press(page, 'Zones');

@@ -1,13 +1,8 @@
 import { removeZone, updateZone, zoneOutline } from '@c2/core';
 import type { ZoneTool } from '../map/ZoneEditor';
+import { ZONE_TOOLS, ZoneToolIcon } from '../map/zoneTools';
 import { Field, TextField } from './inputs';
 import type { PanelProps } from './main';
-
-export const ZONE_TOOLS: Record<ZoneTool, { name: string; icon: string; hint: string }> = {
-  rectangle: { name: 'Rectangle', icon: '▭', hint: 'Drag from one corner to the opposite corner.' },
-  circle: { name: 'Circle', icon: '◯', hint: 'Drag from the center outward.' },
-  freehand: { name: 'Freehand', icon: '✎', hint: 'Hold the mouse button and draw the outline.' },
-};
 
 export function ZonesPanel({
   scenario,
@@ -34,8 +29,7 @@ export function ZonesPanel({
               setTool(tool === name ? 'select' : name);
             }}
           >
-            <span aria-hidden="true">{ZONE_TOOLS[name].icon} </span>
-            {ZONE_TOOLS[name].name}
+            <ZoneToolIcon tool={name} /> {ZONE_TOOLS[name].name}
           </button>
         ))}
       </div>

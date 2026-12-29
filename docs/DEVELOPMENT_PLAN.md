@@ -32,11 +32,13 @@ Smaller defaults, easy to change later:
 - **Pause:** motion, scheduled triggers, fixed-duration timers and CSV rows all stop. Participant input is blocked and not counted. `system_timestamp` therefore shows a gap across a pause, while `sim_second` does not.
 - **Row count:** a run of N seconds gives N + 1 rows, from `t = 0` to `t = N`.
 - **Safety Alert clicks** also count in `cumulative_clicks`, because the PRD counts every click.
-- **A drag** (panning the map, moving a form) counts as one click.
+- **A click** is counted when a mouse button is pressed, whichever button it is. A drag (panning the map, moving a form) is therefore one click, and a double click is two. Key presses are not counted.
 - **Type edits** change the aircraft's icon as well as its label, matching how intervention rules read the edited value.
 - **Repeated `HIGH_LOAD`** while the rule is already active changes nothing, and does not restart a fixed-duration timer.
 - **Signals outside a running simulation** are recorded but trigger nothing.
 - **A form closed by an intervention** does not reopen afterwards, and unsaved text in it is lost.
+- **Field edits** take effect with Save or Enter, not while typing, so half-typed values never reach the label or the log. Closing a form drops unsaved text.
+- **In the participant window**, the browser's right-click menu and the links in the map credit do nothing, because they would hide clicks or leave the page. The credit itself stays visible.
 - **Participant zone and field edits** affect the current run only, never the saved scenario.
 - **All aircraft** are present from `t = 0`.
 - **Before the start and after the end**, the participant sees the map without aircraft. While paused, the aircraft stay visible and stand still.
@@ -143,7 +145,7 @@ Settle the uncertain parts before building on them.
 
 **Done when:** an automated test starts, pauses and stops a run across two windows and checks the downloaded CSV row by row.
 
-**Status:** complete. Zones are counted in the CSV but not drawn on the participant's map until M4. The event file records the run itself (start, pause, resume, end) until M4 and M5 add clicks, edits, alerts and signals.
+**Status:** complete. The event file records the run itself (start, pause, resume, end); M4 added clicks, edits and alerts, and M5 adds signals.
 
 ### M3: Scenario editor (L)
 
@@ -167,6 +169,8 @@ Settle the uncertain parts before building on them.
 - Click capture at the top of the page, so no component can swallow a click.
 
 **Done when:** a test proves an edited `Speed` changes the label and form but not the position, and that a scripted sequence of clicks gives the exact expected count.
+
+**Status:** complete, and covered by automated tests. The logo is a placeholder. Zone names are shown in the zone's form, not on the map.
 
 ### M5: Interventions and external signals (L)
 

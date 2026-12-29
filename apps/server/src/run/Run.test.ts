@@ -1,4 +1,4 @@
-import type { Scenario } from '@c2/core';
+import type { ParticipantAction, Scenario } from '@c2/core';
 import { parseScenario } from '@c2/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import demo from '../../../../data/scenarios/demo.json';
@@ -123,5 +123,76 @@ describe('Run', () => {
   it('reports the aircraft and zones of the scenario', () => {
     run.start();
     expect(rows()[0]!.slice(1)).toEqual(['0', 'NONE', '3', '3', '1', '0', '0']);
+  });
+});
+
+const click: ParticipantAction = {
+  type: 'click',
+  target: 'map',
+  x: 5,
+  y: 6,
+  windowSize: [800, 600],
+  button: 'left',
+};
+const zone = {
+  id: 'new',
+  name: 'Zone 2',
+  color: '#ff0000',
+  shape: { kind: 'circle' as const, center: { lon: 15, lat: 42 }, radiusNm: 5 },
+};
+
+describe('participant actions', () => {
+  it('counts clicks and alerts in the row that is written next', () => {
+    run.start();
+    pass(1500);
+    run.handle(click);
+    run.handle({ ...click, target: 'safety_alert' });
+    run.handle({ type: 'safety_alert' });
+    pass(1000);
+    expect(rows().map((cells) => cells.slice(6))).toEqual([
+      ['0', '0'],
+      ['0', '0'],
+      ['2', '1'],
+    ]);
+    expect(events[1]).toMatchObject({ type: 'click', target: 'map', x: 5, y: 6, sim_seconds: 1.5 });
+  });
+
+  it('ignores all input before the start, while paused and after the end', () => {
+    const everything = () => {
+      run.handle(click);
+      run.handle({ type: 'safety_alert' });
+      run.handle({ type: 'edit_field', aircraftId: 'a1', field: 'speed', value: 100 });
+      run.handle({ type: 'add_zone', zone });
+    };
+    const before = run.live;
+    everything();
+    run.start();
+    pass(1200);
+    run.pause();
+    everything();
+    run.start();
+    run.stop();
+    everything();
+    expect(run.live).toBe(before);
+    expect(events.map(({ type }) => type)).toEqual([
+      'run_started',
+      'run_paused',
+      'run_resumed',
+      'run_ended',
+    ]);
+  });
+
+  it('counts zones and records edits without changing the scenario', () => {
+    const original = structuredClone(scenario);
+    run.start();
+    run.handle({ type: 'add_zone', zone });
+    run.handle({ type: 'edit_field', aircraftId: 'a1', field: 'speed', value: 100 });
+    pass(1000);
+    run.handle({ type: 'delete_zone', zoneId: 'new' });
+    pass(1000);
+    expect(rows().map((cells) => cells[5])).toEqual(['1', '2', '1']);
+    expect(run.live.fields.a1!.speed).toBe(100);
+    expect(events[2]).toMatchObject({ type: 'field_edited', field: 'speed', from: 450, to: 100 });
+    expect(scenario).toEqual(original);
   });
 });

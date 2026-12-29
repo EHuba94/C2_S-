@@ -51,13 +51,15 @@ const readShape = (feature: GeoJSONStoreFeatures): ZoneShape => {
   return shapeFromOutline(KIND_OF_TOOL[feature.properties.mode as ZoneTool], outline);
 };
 
+const toGeometry = (shape: ZoneShape) => ({
+  type: 'Polygon' as const,
+  coordinates: [zoneOutline(shape).map(({ lon, lat }) => [round(lon), round(lat)])],
+});
+
 const toFeature = ({ id, color, shape }: Zone): GeoJSONStoreFeatures => ({
   id,
   type: 'Feature',
-  geometry: {
-    type: 'Polygon',
-    coordinates: [zoneOutline(shape).map(({ lon, lat }) => [round(lon), round(lat)])],
-  },
+  geometry: toGeometry(shape),
   properties: { mode: TOOL_OF_KIND[shape.kind], color },
 });
 
@@ -71,6 +73,9 @@ export class ZoneEditor {
   private selectedId: string | null = null;
   private tool: ZoneTool | null = null;
 
+  /** False when the map is locked. Drawing must then not unlock it. */
+  private readonly canPan: boolean;
+
   constructor(
     private readonly map: MapLibreMap,
     on: {
@@ -79,8 +84,11 @@ export class ZoneEditor {
     },
   ) {
     const reshape = { feature: { draggable: true, coordinates: { draggable: true } } };
+    this.canPan = map.dragPan.isEnabled();
+    const adapter = new TerraDrawMapLibreGLAdapter({ map });
+    if (!this.canPan) adapter.setDoubleClickToZoom = () => {};
     this.draw = new TerraDraw({
-      adapter: new TerraDrawMapLibreGLAdapter({ map }),
+      adapter,
       idStrategy: {
         isValidId: (id) => typeof id === 'string' && id !== '',
         getId: () => crypto.randomUUID(),
@@ -115,6 +123,7 @@ export class ZoneEditor {
       const shape = readShape(this.draw.getSnapshotFeature(featureId)!);
       if (action !== 'draw') return on.reshaped(id, shape);
       this.shown.add(id);
+      if (shape.kind === 'polygon') this.draw.updateFeatureGeometry(id, toGeometry(shape));
       on.drawn(id, shape);
     });
   }
@@ -139,7 +148,7 @@ export class ZoneEditor {
     if (tool !== this.tool || selectedId !== this.selectedId) {
       this.deselect();
       // Drawing stops the map from panning, and canceling halfway would leave it that way.
-      if (this.tool) this.map.dragPan.enable();
+      if (this.tool && this.canPan) this.map.dragPan.enable();
       this.tool = tool;
       if (tool) this.draw.setMode(tool);
       else if (selectedId !== null && this.shown.has(selectedId)) {

@@ -2,7 +2,7 @@
 
 A local simulation of an air-traffic command workstation, for cognitive workload research. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
-**Current state:** milestones 0 to 3 are complete. You can build scenarios in the editor, run them in two windows and export the CSV. The participant's tools and the interventions are not built yet.
+**Current state:** milestones 0 to 4 are complete. You can build scenarios in the editor, run them in two windows with the full participant workstation, and export the CSV. The interventions and external signals are not built yet.
 
 ## Run it
 
@@ -32,6 +32,28 @@ Every run is also kept in its own folder in `data/runs/`, whether or not you exp
 | `timeseries.csv` | The same table as the download, one row per second |
 | `events.jsonl` | Events with exact times, one per line |
 | `scenario.json` | The scenario that was used |
+
+### What the participant can do
+
+- **Aircraft:** click an aircraft to open its form. The fields you allowed can be edited, and take effect with **Save** or Enter. Edits change the form and the label, never the flight.
+- **Zones:** draw new ones from the panel on the left. Click a zone to rename, recolor, move, reshape or delete it. This never changes the saved scenario.
+- **Safety alert:** the red button at the top right.
+
+All input is blocked before the start, during a pause and after the end.
+
+### What is recorded
+
+`cumulative_clicks` counts every press of a mouse button in the participant window. A drag counts once, a double click twice, and a click on the alert button is both a click and an alert. Keys are not counted.
+
+`events.jsonl` has one line for each of these, with the exact time:
+
+| `type` | Details |
+|---|---|
+| `click` | What was clicked, the position, the window size, and the aircraft or zone |
+| `safety_alert` | |
+| `field_edited` | Aircraft, field, old and new value |
+| `zone_added`, `zone_edited`, `zone_deleted` | The zone, and for edits also how it was before |
+| `run_started`, `run_paused`, `run_resumed`, `run_ended` | |
 
 ## Build a scenario
 

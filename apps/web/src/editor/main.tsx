@@ -11,12 +11,13 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createMap, loadMapConfig, styleFromUrl } from '../map/createMap';
+import { DrawingHint } from '../map/zoneTools';
 import '../theme.css';
 import { AircraftPanel } from './AircraftPanel';
 import { EditorMap, type Selection, type Tool } from './EditorMap';
 import { SettingsPanel } from './SettingsPanel';
 import { NumberField } from './inputs';
-import { ZONE_TOOLS, ZonesPanel } from './ZonesPanel';
+import { ZonesPanel } from './ZonesPanel';
 
 export interface PanelProps {
   scenario: Scenario;
@@ -182,10 +183,7 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
       <div className="editor-map">
         <div className="map" ref={container} />
         {tool !== 'select' && tool !== 'waypoints' && (
-          <div className="drawing" role="status">
-            <strong>{ZONE_TOOLS[tool].name}:</strong> {ZONE_TOOLS[tool].hint}
-            <button onClick={() => setTool('select')}>Cancel</button>
-          </div>
+          <DrawingHint tool={tool} onCancel={() => setTool('select')} />
         )}
         <div className="preview">
           <button

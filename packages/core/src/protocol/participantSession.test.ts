@@ -11,7 +11,7 @@ const { scenario } = result;
 it('sends the participant nothing about the experiment design', () => {
   const session = createParticipantSession('x', scenario);
   expect(Object.keys(session).sort()).toEqual(
-    ['aircraft', 'editableFields', 'id', 'labelFields', 'map', 'movementSpeedup', 'zones'].sort(),
+    ['aircraft', 'editableFields', 'id', 'labelFields', 'map', 'movementSpeedup'].sort(),
   );
   expect(JSON.stringify(session)).not.toMatch(/HIGH_LOAD|DECLUTTER|HIGHLIGHT|"Demo"/);
 });

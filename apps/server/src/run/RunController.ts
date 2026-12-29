@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import {
   createParticipantSession,
+  participantActionSchema,
   researcherCommandSchema,
   type ParticipantMessage,
   type ParticipantSession,
@@ -55,7 +56,8 @@ export class RunController {
       this.participants.delete(socket);
       this.sendState();
     });
-    this.send(socket, this.participantSession());
+    socket.on('message', (data) => this.handleAction(socket, String(data)));
+    this.sendSession(socket);
     this.sendState();
   }
 
@@ -74,6 +76,26 @@ export class RunController {
       this.send(socket, { type: 'problem', message: (error as Error).message });
     }
     this.sendState();
+  }
+
+  private handleAction(socket: WebSocket, text: string): void {
+    if (!this.current) return;
+    const { run } = this.current;
+    const before = run.live;
+    let action: unknown;
+    try {
+      action = JSON.parse(text);
+    } catch {
+      return;
+    }
+    const checked = participantActionSchema.safeParse(action);
+    if (checked.success) run.handle(checked.data);
+    if (run.live !== before) {
+      for (const participant of this.participants) this.sendLive(participant);
+    } else if (!checked.success || !['click', 'safety_alert'].includes(checked.data.type)) {
+      // The window has already shown its own change. Correct it if the change was refused.
+      this.sendLive(socket);
+    }
   }
 
   private async execute(command: ResearcherCommand): Promise<void> {
@@ -123,7 +145,7 @@ export class RunController {
       ),
     };
     this.current = loaded;
-    for (const participant of this.participants) this.send(participant, this.participantSession());
+    for (const participant of this.participants) this.sendSession(participant);
   }
 
   private tick(): void {
@@ -146,8 +168,13 @@ export class RunController {
     }
   }
 
-  private participantSession(): ParticipantMessage {
-    return { type: 'session', session: this.current?.session ?? null };
+  private sendSession(socket: WebSocket): void {
+    this.send(socket, { type: 'session', session: this.current?.session ?? null });
+    this.sendLive(socket);
+  }
+
+  private sendLive(socket: WebSocket): void {
+    if (this.current) this.send(socket, { type: 'live', live: this.current.run.live });
   }
 
   private researcherState(): ResearcherMessage {

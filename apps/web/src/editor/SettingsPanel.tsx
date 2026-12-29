@@ -1,18 +1,9 @@
-import { FIELD_NAMES, type FieldName, type Scenario } from '@c2/core';
+import { FIELD_NAMES, type Scenario } from '@c2/core';
 import { useState } from 'react';
+import { FIELD_TITLES } from '../fieldTitles';
 import { Field, NumberField, TextField, Toggle } from './inputs';
 import type { PanelProps } from './main';
 import { saveMapArea } from './saveMapArea';
-
-const FIELD_TITLES: Record<FieldName, string> = {
-  callsign: 'Callsign',
-  type: 'Type',
-  speed: 'Speed',
-  altitude: 'Altitude',
-  targetAltitude: 'Target altitude',
-  destination: 'Destination',
-  eta: 'ETA',
-};
 
 export function SettingsPanel({ scenario, change, map, view }: PanelProps) {
   const set = (changes: Partial<Scenario>) => change((current) => ({ ...current, ...changes }));

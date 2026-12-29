@@ -124,8 +124,226 @@ button:disabled {
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib a {
   color: var(--accent);
 }
-.workstation-map {
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  vertical-align: -4px;
+}
+.workstation {
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) 36px / auto minmax(0, 1fr);
   height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+.up-bar,
+.down-bar {
+  grid-column: 1 / -1;
+  background: var(--panel);
+}
+.up-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.down-bar {
+  border-top: 1px solid var(--line);
+}
+.logo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+.logo svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.clocks {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+}
+.clocks dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.clocks dd {
+  margin: 0 16px 0 0;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.clocks dd:last-child {
+  margin-right: 0;
+}
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+.side-panel button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.side-panel button:hover {
+  border-color: var(--line);
+}
+.side-panel button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.map-area {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.workstation-map {
+  height: 100%;
+}
+/* Forms lie above the map, but below the map credit (2) and the alert button (3). */
+.forms {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.floating-form {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+  pointer-events: auto;
+}
+.floating-form header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 6px 6px 12px;
+  background: var(--line);
+  border-radius: 5px 5px 0 0;
+  cursor: move;
+  touch-action: none;
+}
+.floating-form h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floating-form header button {
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+.floating-form .rows {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+}
+.floating-form .row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  min-height: 30px;
+}
+.floating-form .row > :first-child {
+  color: var(--muted);
+}
+.floating-form .row .problem {
+  grid-column: 2;
+  margin: 0;
+  font-size: 12px;
+}
+.floating-form input {
+  width: 100%;
+  padding: 3px 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  user-select: text;
+}
+.floating-form input[aria-invalid='true'] {
+  border-color: #ff8a80;
+}
+.floating-form .read-only {
+  padding: 4px 9px;
+  overflow-wrap: anywhere;
+}
+.floating-form .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.floating-form .choices button {
+  padding: 2px 8px;
+}
+.floating-form .choices .color {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid transparent;
+}
+.floating-form .choices .color[aria-pressed='true'] {
+  border-color: var(--bg);
+  outline: 2px solid var(--text);
+}
+.floating-form > .hint {
+  margin: 0;
+  padding: 0 12px 12px;
+}
+.floating-form footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 0 12px 12px;
+}
+.safety-alert {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  padding: 12px 20px;
+  background: #b3261e;
+  color: #fff;
+  border: 1px solid #ff8a80;
+  font-size: 16px;
+  font-weight: 700;
+}
+.safety-alert:hover {
+  background: #c93a31;
+}
+.safety-alert:active {
+  background: #fff;
+  color: #b3261e;
 }
 .researcher {
   max-width: 640px;
@@ -218,6 +436,7 @@ button:disabled {
 }
 .drawing {
   position: absolute;
+  z-index: 2;
   top: 16px;
   left: 50%;
   display: flex;
