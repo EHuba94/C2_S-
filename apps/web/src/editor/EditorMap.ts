@@ -31,8 +31,6 @@ export interface EditorView {
   scenario: Scenario;
   selection: Selection;
   tool: Tool;
-  /** Aircraft are shown where they are at this moment of the run. */
-  previewSecond: number;
 }
 
 export interface EditorEvents {
@@ -60,6 +58,7 @@ const lineFeature = (points: LonLat[], properties: Record<string, unknown>) => (
 /** Draws the scenario being edited and turns mouse actions into editing events. */
 export class EditorMap {
   private view: EditorView | null = null;
+  private previewSecond = 0;
   private readonly zones: ZoneEditor;
   private readonly tracks: SvgTrackRenderer;
   private markers: Marker[] = [];
@@ -104,6 +103,13 @@ export class EditorMap {
     this.drawRoutes();
     this.drawTracks();
     this.drawWaypoints();
+  }
+
+  /** Shows aircraft where they are at this moment of the run. */
+  preview(second: number): void {
+    if (this.destroyed) return;
+    this.previewSecond = second;
+    this.drawTracks();
   }
 
   /** Moves the map if part of these places is out of view. */
@@ -239,14 +245,14 @@ export class EditorMap {
 
   private drawTracks(): void {
     if (!this.view) return;
-    const { scenario, previewSecond } = this.view;
+    const { scenario } = this.view;
     const selectedId = this.selectedAircraft?.id;
     this.tracks.render(
       scenario.aircraft.flatMap((aircraft) => {
         const flight = this.flightOf(aircraft);
         if (!flight) return [];
         return {
-          ...positionAt(flight, previewSecond),
+          ...positionAt(flight, this.previewSecond),
           id: aircraft.id,
           type: aircraft.fields.type,
           label: formatLabel(aircraft.fields, scenario.labelFields),

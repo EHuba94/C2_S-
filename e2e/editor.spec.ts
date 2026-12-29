@@ -151,11 +151,12 @@ test('rectangle zone: draw, move, resize, name, delete', async ({ page, request 
   await openCopy(page, request, 'Rectangle');
   await press(page, 'Zones');
   await press(page, 'Rectangle');
-  await page.mouse.click(120, 500);
-  await page.mouse.move(260, 600, { steps: 8 });
-  await page.mouse.click(260, 600);
+  await expect(page.getByRole('status')).toContainText('Drag from one corner');
+  await drag(page, [120, 500], [260, 600]);
   await expect(items(page, 'Zones')).toHaveCount(2);
-  await page.getByLabel('Zone name').fill('No-fly');
+  // The name is selected, so typing replaces it.
+  await expect(page.getByLabel('Zone name')).toBeFocused();
+  await page.keyboard.type('No-fly');
   await page.getByLabel('Color').fill('#ff0000');
   const first = area(await save(page, request));
   if (first.shape.kind !== 'rectangle') throw new Error('Not a rectangle');
@@ -205,7 +206,8 @@ test('freehand zone: draw, reshape, and reload unchanged', async ({ page, reques
   await openCopy(page, request, 'Freehand');
   await press(page, 'Zones');
   await press(page, 'Freehand');
-  await page.mouse.click(100, 480);
+  await page.mouse.move(100, 480);
+  await page.mouse.down();
   for (const point of [
     [260, 480],
     [260, 640],
@@ -213,7 +215,7 @@ test('freehand zone: draw, reshape, and reload unchanged', async ({ page, reques
   ] as Point[]) {
     await page.mouse.move(...point, { steps: 10 });
   }
-  await page.mouse.click(120, 620);
+  await page.mouse.up();
   await expect(items(page, 'Zones')).toHaveCount(2);
   const first = area(await save(page, request));
   if (first.shape.kind !== 'polygon') throw new Error('Not a polygon');
@@ -229,6 +231,73 @@ test('freehand zone: draw, reshape, and reload unchanged', async ({ page, reques
   await items(page, 'Zones').nth(1).getByRole('button').click();
   await page.getByLabel('Zone name').fill('Renamed');
   expect(area(await save(page, request)).shape).toEqual(second.shape);
+});
+
+test('drawing can be canceled halfway, and the map can be moved afterwards', async ({ page }) => {
+  await openEditor(page, 'long.json');
+  await press(page, 'Zones');
+  await press(page, 'Circle');
+  await page.mouse.move(200, 550);
+  await page.mouse.down();
+  await page.mouse.move(260, 550, { steps: 5 });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(items(page, 'Zones')).toHaveCount(1);
+  await expect(page.getByText('All changes saved')).toBeVisible();
+  const aircraft = page.locator('[data-track-id="a2"]');
+  const before = (await aircraft.boundingBox())!;
+  await drag(page, [200, 600], [260, 600]);
+  await expect.poll(async () => (await aircraft.boundingBox())!.x).toBeGreaterThan(before.x + 40);
+});
+
+test('aircraft fly at their speed, or a chosen number of times faster', async ({
+  page,
+  request,
+}) => {
+  await openEditor(page);
+  await press(page, 'Add aircraft');
+  await page.mouse.click(100, 300);
+  await page.mouse.click(700, 300);
+  await press(page, 'Finish route');
+  await page.getByLabel('Speed (kt)').fill('450');
+  const explained = page.getByLabel('Speed on the map', { exact: true });
+  await expect(explained).toContainText('at its true speed, 450 kt');
+
+  const x = async () => (await page.locator('.track').boundingBox())!.x;
+  /** Pixels flown between the start and one minute later. */
+  const flown = async () => {
+    await page.getByLabel('Preview').fill('0');
+    const start = await x();
+    await page.getByLabel('Preview').fill('60');
+    await expect.poll(x).toBeGreaterThan(start);
+    return (await x()) - start;
+  };
+  const trueSpeed = await flown();
+  await page.getByLabel('Speed multiplier').fill('10');
+  await expect(explained).toContainText('450 × 10 = 4500 kt');
+  expect((await flown()) / trueSpeed).toBeCloseTo(10, 0);
+
+  await page.getByLabel('Preview').fill('0');
+  await press(page, 'Play');
+  await expect(page.locator('output')).toHaveText('0:02');
+  await press(page, 'Pause');
+  const { movementSpeedup, aircraft } = await save(page, request);
+  expect(movementSpeedup).toBe(10);
+  expect(aircraft[0]!.fields).toMatchObject({ speed: 450, targetAltitude: null });
+});
+
+test('target altitude can be left empty', async ({ page, request }) => {
+  await openCopy(page, request, 'No target');
+  await items(page, 'Aircraft').first().getByRole('button').click();
+  const target = page.getByLabel('Target altitude (ft)');
+  await target.fill('');
+  expect((await save(page, request)).aircraft[0]!.fields.targetAltitude).toBeNull();
+  await page.reload();
+  await items(page, 'Aircraft').first().getByRole('button').click();
+  await expect(target).toHaveValue('');
+  await target.fill('31000');
+  expect((await save(page, request)).aircraft[0]!.fields.targetAltitude).toBe(31000);
 });
 
 test('mistakes are explained and copies get their own file', async ({ page, request }) => {

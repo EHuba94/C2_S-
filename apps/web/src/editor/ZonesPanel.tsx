@@ -3,13 +3,10 @@ import type { ZoneTool } from '../map/ZoneEditor';
 import { Field, TextField } from './inputs';
 import type { PanelProps } from './main';
 
-const TOOLS: Record<ZoneTool, { name: string; hint: string }> = {
-  freehand: {
-    name: 'Freehand',
-    hint: 'Click to start, move the mouse along the outline, and click to finish.',
-  },
-  circle: { name: 'Circle', hint: 'Click the center, then click where the edge should be.' },
-  rectangle: { name: 'Rectangle', hint: 'Click one corner, then click the opposite corner.' },
+export const ZONE_TOOLS: Record<ZoneTool, { name: string; icon: string; hint: string }> = {
+  rectangle: { name: 'Rectangle', icon: '▭', hint: 'Drag from one corner to the opposite corner.' },
+  circle: { name: 'Circle', icon: '◯', hint: 'Drag from the center outward.' },
+  freehand: { name: 'Freehand', icon: '✎', hint: 'Hold the mouse button and draw the outline.' },
 };
 
 export function ZonesPanel({
@@ -23,12 +20,12 @@ export function ZonesPanel({
 }: PanelProps) {
   const selected =
     selection?.kind === 'zone' ? scenario.zones.find(({ id }) => id === selection.id) : undefined;
-  const active = tool in TOOLS ? (tool as ZoneTool) : null;
 
   return (
     <>
+      <h3>Draw a new zone</h3>
       <div className="controls">
-        {(Object.keys(TOOLS) as ZoneTool[]).map((name) => (
+        {(Object.keys(ZONE_TOOLS) as ZoneTool[]).map((name) => (
           <button
             key={name}
             aria-pressed={tool === name}
@@ -37,15 +34,13 @@ export function ZonesPanel({
               setTool(tool === name ? 'select' : name);
             }}
           >
-            {TOOLS[name].name}
+            <span aria-hidden="true">{ZONE_TOOLS[name].icon} </span>
+            {ZONE_TOOLS[name].name}
           </button>
         ))}
       </div>
-      <p className="hint">
-        {active
-          ? TOOLS[active].hint
-          : 'Choose a shape to add a zone. Select a zone to move it or drag its points.'}
-      </p>
+      <h3>Zones</h3>
+      {scenario.zones.length === 0 && <p className="hint">No zones yet.</p>}
       <ul className="items" aria-label="Zones">
         {scenario.zones.map(({ id, name, color, shape }) => (
           <li key={id}>
@@ -59,15 +54,16 @@ export function ZonesPanel({
               <span>
                 <i className="swatch" style={{ background: color }} /> {name || 'No name'}
               </span>
-              <small>{shape.kind}</small>
+              <small>{shape.kind === 'polygon' ? 'freehand' : shape.kind}</small>
             </button>
           </li>
         ))}
       </ul>
       {selected && (
-        <section>
+        <section key={selected.id}>
           <div className="grid">
             <TextField
+              startTyping
               label="Zone name"
               value={selected.name}
               onChange={(name) => change((current) => updateZone(current, selected.id, { name }))}
@@ -83,6 +79,9 @@ export function ZonesPanel({
               />
             </Field>
           </div>
+          <p className="hint">
+            On the map, drag the zone to move it, or drag one of its dots to change its shape.
+          </p>
           <div className="controls">
             <button
               onClick={() => {

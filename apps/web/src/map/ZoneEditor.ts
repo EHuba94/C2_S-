@@ -29,6 +29,9 @@ const round = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
 const zoneColor = (feature: GeoJSONStoreFeatures) =>
   (feature.properties.color ?? DEFAULT_COLOR) as `#${string}`;
 
+/** Drag out a shape, or click where it starts and again where it ends. */
+const drawInteraction = 'click-move-or-drag';
+
 const zoneStyle = {
   fillColor: zoneColor,
   fillOpacity: 0.2,
@@ -69,7 +72,7 @@ export class ZoneEditor {
   private tool: ZoneTool | null = null;
 
   constructor(
-    map: MapLibreMap,
+    private readonly map: MapLibreMap,
     on: {
       drawn: (id: string, shape: ZoneShape) => void;
       reshaped: (id: string, shape: ZoneShape) => void;
@@ -83,9 +86,9 @@ export class ZoneEditor {
         getId: () => crypto.randomUUID(),
       },
       modes: [
-        new TerraDrawFreehandMode({ styles: zoneStyle }),
-        new TerraDrawCircleMode({ styles: zoneStyle }),
-        new TerraDrawRectangleMode({ styles: zoneStyle }),
+        new TerraDrawFreehandMode({ styles: zoneStyle, drawInteraction }),
+        new TerraDrawCircleMode({ styles: zoneStyle, drawInteraction }),
+        new TerraDrawRectangleMode({ styles: zoneStyle, drawInteraction }),
         new TerraDrawSelectMode({
           styles: {
             ...selectedStyle,
@@ -135,6 +138,8 @@ export class ZoneEditor {
 
     if (tool !== this.tool || selectedId !== this.selectedId) {
       this.deselect();
+      // Drawing stops the map from panning, and canceling halfway would leave it that way.
+      if (this.tool) this.map.dragPan.enable();
       this.tool = tool;
       if (tool) this.draw.setMode(tool);
       else if (selectedId !== null && this.shown.has(selectedId)) {

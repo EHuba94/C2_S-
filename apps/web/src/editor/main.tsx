@@ -15,7 +15,8 @@ import '../theme.css';
 import { AircraftPanel } from './AircraftPanel';
 import { EditorMap, type Selection, type Tool } from './EditorMap';
 import { SettingsPanel } from './SettingsPanel';
-import { ZonesPanel } from './ZonesPanel';
+import { NumberField } from './inputs';
+import { ZONE_TOOLS, ZonesPanel } from './ZonesPanel';
 
 export interface PanelProps {
   scenario: Scenario;
@@ -42,6 +43,7 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
   const [tool, setTool] = useState<Tool>('select');
   const [tab, setTab] = useState<Tab>('aircraft');
   const [previewSecond, setPreviewSecond] = useState(0);
+  const [playRequested, setPlayRequested] = useState(false);
   const [message, setMessage] = useState<string[]>([]);
   const [map, setMap] = useState<EditorMap | null>(null);
   const [view, setView] = useState<MapLibreMap | null>(null);
@@ -51,6 +53,9 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
 
   const unsaved = JSON.stringify(scenario) !== saved;
   const { style, savedArea } = scenario.map;
+  const duration = scenario.durationSeconds > 0 ? scenario.durationSeconds : 0;
+  const shownSecond = Math.min(previewSecond, duration);
+  const playing = playRequested && previewSecond < duration;
 
   const select = (next: Selection) => {
     setSelection(next);
@@ -102,8 +107,29 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
   }, [style, savedArea]);
 
   useEffect(() => {
-    map?.update({ scenario, selection, tool, previewSecond });
-  }, [map, scenario, selection, tool, previewSecond]);
+    map?.update({ scenario, selection, tool });
+  }, [map, scenario, selection, tool]);
+
+  useEffect(() => map?.preview(shownSecond), [map, shownSecond]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const passed = Math.max(0, now - last) / 1000;
+      last = now;
+      setPreviewSecond((second) => second + passed);
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  useEffect(() => {
+    if (tool === 'select') return;
+    const cancel = (event: KeyboardEvent) => event.key === 'Escape' && setTool('select');
+    window.addEventListener('keydown', cancel);
+    return () => window.removeEventListener('keydown', cancel);
+  }, [tool]);
 
   useEffect(() => {
     if (!unsaved) return;
@@ -150,23 +176,45 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
     map,
     view,
   };
-  const duration = scenario.durationSeconds > 0 ? scenario.durationSeconds : 0;
 
   return (
     <div className="editor">
       <div className="editor-map">
         <div className="map" ref={container} />
-        <label className="preview">
-          Preview
+        {tool !== 'select' && tool !== 'waypoints' && (
+          <div className="drawing" role="status">
+            <strong>{ZONE_TOOLS[tool].name}:</strong> {ZONE_TOOLS[tool].hint}
+            <button onClick={() => setTool('select')}>Cancel</button>
+          </div>
+        )}
+        <div className="preview">
+          <button
+            onClick={() => {
+              if (previewSecond >= duration) setPreviewSecond(0);
+              setPlayRequested(!playing);
+            }}
+          >
+            {playing ? 'Pause' : 'Play'}
+          </button>
           <input
             type="range"
+            aria-label="Preview"
+            step="any"
             min={0}
             max={duration}
-            value={Math.min(previewSecond, duration)}
+            value={shownSecond}
             onChange={(event) => setPreviewSecond(Number(event.target.value))}
           />
-          <output>{formatTime(Math.min(previewSecond, duration))}</output>
-        </label>
+          <output role="timer">{formatTime(shownSecond)}</output>
+          <NumberField
+            label="Speed multiplier, all aircraft: ×"
+            value={scenario.movementSpeedup}
+            onChange={(movementSpeedup) =>
+              setScenario((current) => ({ ...current, movementSpeedup }))
+            }
+            step="any"
+          />
+        </div>
       </div>
       <aside>
         <header>

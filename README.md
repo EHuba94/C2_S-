@@ -38,9 +38,11 @@ Every run is also kept in its own folder in `data/runs/`, whether or not you exp
 In the researcher window, select **New scenario**, or choose a scenario and select **Edit scenario**.
 
 - **Aircraft:** select **Add aircraft**, click the map to place its waypoints in order, then select **Finish route**. **Duplicate** copies the selected aircraft with its route and gives it the next callsign.
-- **Zones:** choose a shape and draw it. Select a zone to move, reshape, rename, recolor or delete it.
-- **Settings:** duration, movement speedup, label fields, fields the participant can edit, and the map.
-- **Preview**, below the map, shows where every aircraft will be at any moment of the run.
+- **Zones:** choose a shape, then drag on the map to draw it. Esc cancels. Select a zone to move, reshape, rename, recolor or delete it.
+- **Settings:** duration, label fields, fields the participant can edit, and the map.
+- **Preview**, below the map: select **Play** to watch the aircraft fly, or drag the slider to any moment of the run.
+
+Target altitude, destination and ETA are optional. Empty values are left out of the aircraft's label.
 
 Nothing is saved until you select **Save**. Scenario files are in `data/scenarios/`.
 
@@ -50,9 +52,11 @@ Online map data changes over time. With the Clean map, **Save this area** in Set
 
 If the participant's window is more than about twice as wide or high as the editor's map, zoom out a little before saving the area. Otherwise the participant's map starts more zoomed in than you set.
 
-### Movement speedup
+### Aircraft speed on the map
 
-**Movement speedup** (`movementSpeedup` in the file) sets how many times faster aircraft move on the map than their displayed speed. At true speed (`1`), an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
+An aircraft flies at the speed you give it in knots, multiplied by the **Speed multiplier** below the map. With 450 kt and a multiplier of 10, it moves like an aircraft at 4,500 kt while its label still shows 450 kt. The multiplier applies to all aircraft, so a faster aircraft always looks faster. It is `movementSpeedup` in the file, and new scenarios start at 1, true speed.
+
+At true speed, an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
 
 ## Drawing test for the lab computer
 

@@ -13,6 +13,9 @@ const FORMAT: { [F in FieldName]: (value: AircraftFields[F]) => string } = {
 const formatField = <F extends FieldName>(fields: AircraftFields, name: F) =>
   FORMAT[name](fields[name]);
 
-/** Text of the label shown next to an aircraft, one line per chosen field. */
+/** Text of the label shown next to an aircraft, one line per chosen field that has a value. */
 export const formatLabel = (fields: AircraftFields, names: readonly FieldName[]): string =>
-  names.map((name) => formatField(fields, name)).join('\n');
+  names
+    .filter((name) => fields[name] !== null && fields[name] !== '')
+    .map((name) => formatField(fields, name))
+    .join('\n');

@@ -15,7 +15,8 @@ export const fieldsSchema = z.strictObject({
   type: z.enum(AIRCRAFT_TYPES),
   speed: z.number().positive().max(3000),
   altitude: feet,
-  targetAltitude: feet,
+  /** Null when the aircraft has no target altitude. */
+  targetAltitude: feet.nullable().default(null),
   destination: text,
   eta: text,
 });

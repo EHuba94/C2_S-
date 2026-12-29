@@ -46,7 +46,7 @@ Smaller defaults, easy to change later:
 Changes to the PRD requested on 2026-12-28:
 
 - **Export on demand.** The CSV no longer downloads by itself when a run ends (PRD 5.1 and 5.6). The researcher exports it with a button. Every run is still saved in `data/runs/`.
-- **Movement speedup.** A scenario setting moves aircraft faster on the map than their displayed speed, because true speeds are barely visible on a wide-area map. Clock, schedule and CSV stay in real time. Displayed speed and ETA therefore do not match the distance covered on the map.
+- **Movement speedup** ("Speed multiplier" in the editor)**.** A scenario setting moves aircraft faster on the map than their displayed speed, because true speeds are barely visible on a wide-area map. Clock, schedule and CSV stay in real time. Displayed speed and ETA therefore do not match the distance covered on the map.
 
 ## 3. Architecture
 
@@ -156,7 +156,7 @@ Settle the uncertain parts before building on them.
 
 **Done when:** a researcher can build a 30-aircraft scenario without touching a file, and saving then loading gives an identical scenario.
 
-**Status:** complete, and covered by automated tests, including the 30-aircraft scenario. Intervention rules already in a file are kept when it is edited; the editor for them comes with M5.
+**Status:** complete, and covered by automated tests, including the 30-aircraft scenario. Intervention rules already in a file are kept when it is edited; the editor for them comes with M5. After the first trial (2026-12-29): target altitude is optional, zones are drawn by dragging, and the speed multiplier is shown next to a playable preview, with true speed as the default.
 
 ### M4: Participant workstation (L)
 

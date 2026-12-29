@@ -185,6 +185,7 @@ button:disabled {
   height: 100vh;
 }
 .editor-map {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -197,8 +198,37 @@ button:disabled {
   background: var(--panel);
   border-top: 1px solid var(--line);
 }
-.preview input {
+.preview input[type='range'] {
   flex: 1;
+  min-width: 0;
+}
+.preview button {
+  min-width: 72px;
+}
+.preview .field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.preview .field > span {
+  white-space: nowrap;
+}
+.preview .field input {
+  width: 72px !important;
+}
+.drawing {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 .editor aside {
   display: flex;

@@ -43,23 +43,11 @@ export function SettingsPanel({ scenario, change, map, view }: PanelProps) {
   return (
     <>
       <TextField label="Scenario name" value={scenario.name} onChange={(name) => set({ name })} />
-      <div className="grid">
-        <NumberField
-          label="Duration (seconds)"
-          value={scenario.durationSeconds}
-          onChange={(durationSeconds) => set({ durationSeconds })}
-        />
-        <NumberField
-          label="Movement speedup"
-          value={scenario.movementSpeedup}
-          onChange={(movementSpeedup) => set({ movementSpeedup })}
-          step="any"
-        />
-      </div>
-      <p className="hint">
-        Movement speedup makes aircraft move faster on the map than the speed on their label. Use 1
-        for true speed.
-      </p>
+      <NumberField
+        label="Duration (seconds)"
+        value={scenario.durationSeconds}
+        onChange={(durationSeconds) => set({ durationSeconds })}
+      />
       {fieldList('Shown in the aircraft label', 'labelFields')}
       {fieldList('Participant can edit', 'editableFields')}
       <fieldset>

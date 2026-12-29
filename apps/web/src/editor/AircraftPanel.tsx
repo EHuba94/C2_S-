@@ -1,6 +1,8 @@
 import {
   addAircraft,
   AIRCRAFT_TYPES,
+  aircraftSchema,
+  createFlight,
   duplicateAircraft,
   removeAircraft,
   updateAircraft,
@@ -9,7 +11,8 @@ import {
   type AircraftType,
   type LonLat,
 } from '@c2/core';
-import { Field, NumberField, TextField } from './inputs';
+import type { ReactNode } from 'react';
+import { Field, NumberField, OptionalNumberField, TextField } from './inputs';
 import type { PanelProps } from './main';
 
 export function AircraftPanel({
@@ -78,9 +81,34 @@ export function AircraftPanel({
           update={(changes) => change((current) => updateAircraft(current, selected.id, changes))}
           placing={tool === 'waypoints'}
           setPlacing={(placing) => setTool(placing ? 'waypoints' : 'select')}
-        />
+        >
+          <SpeedOnMap aircraft={selected} multiplier={scenario.movementSpeedup} />
+        </AircraftForm>
       )}
     </>
+  );
+}
+
+const formatDuration = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes >= 60) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return minutes > 0 ? `${minutes} min ${Math.floor(seconds % 60)} s` : `${Math.ceil(seconds)} s`;
+};
+
+/** Explains what the speed and the multiplier together do on the map. */
+function SpeedOnMap({ aircraft, multiplier }: { aircraft: Aircraft; multiplier: number }) {
+  const { speed } = aircraft.fields;
+  if (!(speed > 0 && multiplier > 0)) return null;
+  const flight = aircraftSchema.safeParse(aircraft).success
+    ? createFlight(aircraft, multiplier)
+    : null;
+  return (
+    <p className="hint" aria-label="Speed on the map">
+      {multiplier === 1
+        ? `Moves on the map at its true speed, ${speed} kt.`
+        : `Moves on the map at ${speed} × ${multiplier} = ${Math.round(speed * multiplier)} kt. The label still shows ${speed} kt.`}
+      {flight && ` Flies its route in ${formatDuration((flight.routeNm / flight.speedKt) * 3600)}.`}
+    </p>
   );
 }
 
@@ -89,11 +117,13 @@ function AircraftForm({
   update,
   placing,
   setPlacing,
+  children,
 }: {
   aircraft: Aircraft;
   update: (changes: (aircraft: Aircraft) => Partial<Aircraft>) => void;
   placing: boolean;
   setPlacing: (placing: boolean) => void;
+  children: ReactNode;
 }) {
   const setField = (changes: Partial<AircraftFields>) =>
     update((current) => ({ fields: { ...current.fields, ...changes } }));
@@ -137,7 +167,7 @@ function AircraftForm({
           value={fields.altitude}
           onChange={(altitude) => setField({ altitude })}
         />
-        <NumberField
+        <OptionalNumberField
           label="Target altitude (ft)"
           value={fields.targetAltitude}
           onChange={(targetAltitude) => setField({ targetAltitude })}
@@ -146,8 +176,14 @@ function AircraftForm({
           label="Destination"
           value={fields.destination}
           onChange={(destination) => setField({ destination })}
+          placeholder="Optional"
         />
-        <TextField label="ETA" value={fields.eta} onChange={(eta) => setField({ eta })} />
+        <TextField
+          label="ETA"
+          value={fields.eta}
+          onChange={(eta) => setField({ eta })}
+          placeholder="Optional"
+        />
         <NumberField
           label="Holding radius (nm)"
           value={holdingRadiusNm}
@@ -155,6 +191,7 @@ function AircraftForm({
           step="any"
         />
       </div>
+      {children}
       <h3>Route</h3>
       <div className="controls">
         <button aria-pressed={placing} onClick={() => setPlacing(!placing)}>
