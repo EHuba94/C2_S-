@@ -120,10 +120,8 @@ test('move waypoints and routes with the mouse', async ({ page, request }) => {
 
 test('choosing an aircraft in the list brings its route into view', async ({ page }) => {
   await openEditor(page, 'long.json');
-  await page.mouse.move(400, 400);
-  await page.mouse.down();
-  await page.mouse.move(20, 400, { steps: 5 });
-  await page.mouse.up();
+  // Far enough even if the map does not glide on after the drag.
+  await drag(page, [780, 400], [20, 400]);
   await expect(page.locator('[data-track-id="a2"] svg')).not.toBeInViewport();
   await items(page, 'Aircraft').nth(1).getByRole('button').click();
   await expect(page.locator('[data-track-id="a2"] svg')).toBeInViewport();

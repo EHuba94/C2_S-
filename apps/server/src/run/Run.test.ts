@@ -201,6 +201,30 @@ describe('participant actions', () => {
   });
 });
 
+describe('repeated runs', () => {
+  it('give the same table for the same input, however unevenly the computer keeps up', () => {
+    const table = (steps: number[]) => {
+      ms = 0;
+      csv = '';
+      run = create(scenario);
+      run.start();
+      pass(1400, steps);
+      run.signal({ signal: 'HIGH_LOAD' });
+      run.handle({ type: 'safety_alert' });
+      pass(2300, steps);
+      run.handle({ type: 'edit_field', aircraftId: 'a2', field: 'altitude', value: 31_000 });
+      pass(6000, steps);
+      run.signal({ signal: 'NORMAL_LOAD' });
+      pass(60_000, steps);
+      return csv;
+    };
+    const regular = table([50]);
+    expect(rows()).toHaveLength(61);
+    expect(table([13, 170, 90])).toBe(regular);
+    expect(table([4700, 20, 1900])).toBe(regular);
+  });
+});
+
 describe('interventions', () => {
   const column = (index: number) => rows().map((cells) => cells[index]);
 

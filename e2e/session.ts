@@ -30,6 +30,11 @@ export async function startRun(page: Page, request: APIRequestContext, change: o
 /** Stops the run and reads the files it left. */
 export async function stopRun(page: Page) {
   await command(page, 'Stop');
+  return readRun(page);
+}
+
+/** Reads the files of the run that the researcher window shows. */
+export async function readRun(page: Page) {
   const { port } = new URL(page.url());
   const folder = (await page.locator('code').textContent())!;
   const read = (file: string) =>
