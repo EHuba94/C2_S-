@@ -9,6 +9,11 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   use: { baseURL: ADDRESS.main, viewport: { width: 1200, height: 800 } },
+  projects: [
+    { name: 'main', testIgnore: 'signal-delay.spec.ts' },
+    // Measures time, so it runs alone after the others.
+    { name: 'timing', testMatch: 'signal-delay.spec.ts', dependencies: ['main'] },
+  ],
   webServer: {
     command: `npm run build && npx tsx e2e/start.ts ${ports}`,
     url: `${ADDRESS.main}/`,
