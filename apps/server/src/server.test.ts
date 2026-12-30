@@ -13,7 +13,7 @@ let app: FastifyInstance;
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'c2-'));
   await cp('data/scenarios', join(dir, 'scenarios'), { recursive: true });
-  app = createServer(dir);
+  app = createServer({ dataDir: dir });
 });
 afterEach(async () => {
   await app.close();
@@ -98,5 +98,42 @@ describe('saved map areas', () => {
   it.each(['..%2Fx/1/1/1', 'a/1/..%2F..%2Fx/1', 'a/99/1/1'])('refuses %s', async (path) => {
     expect((await putTile(path)).statusCode).toBe(400);
     expect(await readdir(dir)).toEqual(['scenarios']);
+  });
+});
+
+describe('signals', () => {
+  const send = (payload: unknown, extra: object = {}) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/signals',
+      headers,
+      payload: payload as object,
+      ...extra,
+    });
+
+  it('answers what the signal did, and explains what is wrong with one', async () => {
+    expect((await send({ signal: 'HIGH_LOAD', source: 'test' })).json()).toMatchObject({
+      signal: 'HIGH_LOAD',
+      run: 'none',
+      started: [],
+    });
+    const wrong = await send({ level: 'HIGH_LOAD' });
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().problems[0]).toContain('signal');
+  });
+
+  it('accepts other computers only as an option, and only for signals', async () => {
+    const other = { remoteAddress: '192.168.1.20', headers: { host: '192.168.1.5:4400' } };
+    const signal = { signal: 'HIGH_LOAD' };
+    expect((await send(signal, other)).statusCode).toBe(403);
+    await app.close();
+    app = createServer({ dataDir: dir, networkSignals: true });
+    expect((await send(signal, other)).statusCode).toBe(200);
+    const list = { method: 'GET', url: '/api/scenarios' } as const;
+    expect((await app.inject({ ...list, ...other })).statusCode).toBe(403);
+    const pretending = { ...other, headers };
+    expect((await app.inject({ ...list, ...pretending })).statusCode).toBe(403);
+    const website = { ...other, headers: { ...other.headers, origin: 'https://example.com' } };
+    expect((await send(signal, website)).statusCode).toBe(403);
   });
 });

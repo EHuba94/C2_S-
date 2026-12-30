@@ -5,6 +5,9 @@ import {
   participantActionSchema,
   researcherCommandSchema,
   type ParticipantMessage,
+  type ParticipantView,
+  type ReceivedSignal,
+  type Signal,
   type ParticipantSession,
   type ResearcherCommand,
   type ResearcherMessage,
@@ -26,6 +29,14 @@ interface LoadedRun {
   folder: RunFolder | null;
 }
 
+const signalsOf = ({ rules }: Scenario): string[] => [
+  ...new Set(
+    rules.flatMap(({ trigger, revert }) =>
+      [trigger, revert].flatMap((when) => (when.on === 'signal' ? [when.signal] : [])),
+    ),
+  ),
+];
+
 /** Owns the current run and keeps every open window up to date. */
 export class RunController {
   private current: LoadedRun | null = null;
@@ -33,6 +44,8 @@ export class RunController {
   private readonly participants = new Set<WebSocket>();
   private readonly timer = setInterval(() => this.tick(), TICK_MS);
   private lastSent = '';
+  private sentView: ParticipantView | null = null;
+  private lastSignal: ReceivedSignal | null = null;
 
   constructor(
     private readonly dataDir: string,
@@ -67,6 +80,15 @@ export class RunController {
     return folder?.id === outputId ? folder.csv : null;
   }
 
+  /** Takes a signal from the workload model at any time, so its connection can be tested early. */
+  signal(signal: Signal): ReceivedSignal {
+    const result = this.current?.run.signal(signal) ?? { run: 'none', started: [], ended: [] };
+    this.lastSignal = { ...signal, ...result, time: new Date().toISOString() };
+    this.sendView();
+    this.sendState();
+    return this.lastSignal;
+  }
+
   private async handleCommand(socket: WebSocket, text: string): Promise<void> {
     try {
       const command = researcherCommandSchema.safeParse(JSON.parse(text));
@@ -81,7 +103,7 @@ export class RunController {
   private handleAction(socket: WebSocket, text: string): void {
     if (!this.current) return;
     const { run } = this.current;
-    const before = run.live;
+    const before = run.view.live;
     let action: unknown;
     try {
       action = JSON.parse(text);
@@ -90,11 +112,11 @@ export class RunController {
     }
     const checked = participantActionSchema.safeParse(action);
     if (checked.success) run.handle(checked.data);
-    if (run.live !== before) {
-      for (const participant of this.participants) this.sendLive(participant);
-    } else if (!checked.success || !['click', 'safety_alert'].includes(checked.data.type)) {
+    this.sendView();
+    if (run.view.live !== before) return;
+    if (!checked.success || !['click', 'safety_alert'].includes(checked.data.type)) {
       // The window has already shown its own change. Correct it if the change was refused.
-      this.sendLive(socket);
+      this.send(socket, { type: 'live', ...run.view });
     }
   }
 
@@ -152,8 +174,14 @@ export class RunController {
     if (!this.current) return;
     const { run, folder } = this.current;
     run.advance();
+    this.sendView();
     // Between changes of status, one update per second is enough: windows run their own clock.
-    const key = [run.status, Math.floor(run.seconds), folder?.problem].join();
+    const key = [
+      run.status,
+      Math.floor(run.seconds),
+      folder?.problem,
+      run.activeInterventions,
+    ].join();
     if (key !== this.lastSent) this.sendState();
     this.lastSent = key;
   }
@@ -170,11 +198,15 @@ export class RunController {
 
   private sendSession(socket: WebSocket): void {
     this.send(socket, { type: 'session', session: this.current?.session ?? null });
-    this.sendLive(socket);
+    if (this.current) this.send(socket, { type: 'live', ...this.current.run.view });
   }
 
-  private sendLive(socket: WebSocket): void {
-    if (this.current) this.send(socket, { type: 'live', live: this.current.run.live });
+  /** Tells every participant window what to show, if that has changed. */
+  private sendView(): void {
+    const view = this.current?.run.view;
+    if (!view || view === this.sentView) return;
+    this.sentView = view;
+    for (const participant of this.participants) this.send(participant, { type: 'live', ...view });
   }
 
   private researcherState(): ResearcherMessage {
@@ -182,6 +214,7 @@ export class RunController {
     return {
       type: 'state',
       participantConnected: this.participants.size > 0,
+      lastSignal: this.lastSignal,
       run: current && {
         outputId: current.folder?.id ?? null,
         scenarioName: current.scenario.name,
@@ -189,6 +222,8 @@ export class RunController {
         status: current.run.status,
         seconds: current.run.seconds,
         durationSeconds: current.scenario.durationSeconds,
+        activeInterventions: current.run.activeInterventions,
+        usedSignals: signalsOf(current.scenario),
         saveProblem: current.folder?.problem ?? null,
       },
     };

@@ -35,7 +35,7 @@ Smaller defaults, easy to change later:
 - **A click** is counted when a mouse button is pressed, whichever button it is. A drag (panning the map, moving a form) is therefore one click, and a double click is two. Key presses are not counted.
 - **Type edits** change the aircraft's icon as well as its label, matching how intervention rules read the edited value.
 - **Repeated `HIGH_LOAD`** while the rule is already active changes nothing, and does not restart a fixed-duration timer.
-- **Signals outside a running simulation** are recorded but trigger nothing.
+- **Signals during a pause** are recorded but trigger nothing. Before the start and after the end there is no open event file, so they are only shown to the researcher.
 - **A form closed by an intervention** does not reopen afterwards, and unsaved text in it is lost.
 - **Field edits** take effect with Save or Enter, not while typing, so half-typed values never reach the label or the log. Closing a form drops unsaved text.
 - **In the participant window**, the browser's right-click menu and the links in the map credit do nothing, because they would hide clicks or leave the page. The credit itself stays visible.
@@ -83,7 +83,7 @@ Changes to the PRD requested on 2026-12-28:
 |---|---|
 | Language | TypeScript for server and browser, in one npm workspace |
 | Server | Node 22, Fastify, `ws` |
-| Interface | React, Vite, Zustand |
+| Interface | React, Vite |
 | Map and drawing | MapLibre GL JS, Terra Draw (has freehand, circle, rectangle and select modes) |
 | Validation | Zod, for scenario files, messages and signals |
 | Tests | Vitest, Playwright |
@@ -182,6 +182,8 @@ Settle the uncertain parts before building on them.
 
 **Done when:** tests cover every trigger and revert combination, overlapping rules, and an edit that moves an aircraft into a rule; and a signal reaches the participant screen in under 200 ms on one machine.
 
+**Status:** complete, and covered by automated tests. On the development machine a signal took 25 to 33 ms to reach the screen (20 signals, HTTP and WebSocket). Not yet tried with the real workload model; that is part of M6.
+
 ### M6: Research readiness (M)
 
 - Full-length run at the target aircraft count, checking frame rate, memory and row timing.
@@ -195,7 +197,7 @@ Settle the uncertain parts before building on them.
 
 ### 5.1 Interventions
 
-Each effect is one file registered by name. It receives the matched aircraft and returns visual changes such as `{ hidden: true }` or `{ color: "#ffb000" }`. The renderer only applies the merged result and knows nothing about rules, so a new effect such as "dim" or "shrink label" does not touch the engine.
+Each effect is one entry in `packages/core/src/interventions/effects.ts`. It turns its settings into visual changes such as `{ hidden: true }` or `{ color: "#ffb000" }`. The renderer only applies the merged result and knows nothing about rules, so a new effect such as "dim" or "shrink label" does not touch the engine.
 
 ### 5.2 Signal API
 
@@ -206,7 +208,7 @@ Content-Type: application/json
 { "signal": "HIGH_LOAD", "source": "workload-model" }
 ```
 
-Signal names are plain text matched against the scenario's rules, so the model can add new levels without code changes. The server listens only on the local machine by default. Accepting signals from the local network, which PRD section 4 allows, is a startup option. The server checks the origin of browser connections, so an unrelated website open on the same computer cannot control a run.
+Signal names are plain text matched against the scenario's rules, so the model can add new levels without code changes. The server listens only on the local machine by default. Accepting signals from the local network, which PRD section 4 allows, is a startup option (`--network-signals`), and opens only the signal addresses. A lasting connection is available at `/ws/signals`, with the same messages. The server checks the origin of browser connections, so an unrelated website open on the same computer cannot control a run.
 
 ### 5.3 CSV logger
 

@@ -1,4 +1,10 @@
-import type { ResearcherCommand, ResearcherMessage, RunStatus, ScenarioListItem } from '@c2/core';
+import type {
+  ReceivedSignal,
+  ResearcherCommand,
+  ResearcherMessage,
+  RunStatus,
+  ScenarioListItem,
+} from '@c2/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { connect, type Connection } from '../connect';
@@ -15,6 +21,22 @@ const STATUS_TEXT: Record<RunStatus, string> = {
 
 const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+/** Says what a signal did, so that a wrong name or a silent model is noticed early. */
+function describeSignal(received: ReceivedSignal, used: string[]): string {
+  const { signal, source, time, run, started, ended } = received;
+  const effect = [
+    ...started.map((name) => `started ${name}`),
+    ...ended.map((name) => `ended ${name}`),
+  ].join(', ');
+  const reason = !used.includes(signal)
+    ? 'not used by this scenario'
+    : run !== 'running'
+      ? 'no effect, because the run was not running'
+      : 'changed nothing';
+  const from = source ? ` from ${source}` : '';
+  return `${signal}${from} at ${new Date(time).toLocaleTimeString('en-GB')}: ${effect || reason}`;
+}
 
 const csvUrl = (outputId: string) => `/api/runs/${encodeURIComponent(outputId)}/timeseries.csv`;
 
@@ -61,7 +83,7 @@ function Researcher() {
   if (!connected || !state) {
     return <main className="researcher">Connecting to the simulation server…</main>;
   }
-  const { run, participantConnected } = state;
+  const { run, participantConnected, lastSignal } = state;
   const inProgress = run?.status === 'running' || run?.status === 'paused';
   const invalid = scenarios.filter(({ problems }) => problems.length > 0);
 
@@ -137,6 +159,16 @@ function Researcher() {
             <dd className={participantConnected ? '' : 'problem'}>
               {participantConnected ? 'Connected' : 'Not connected'}
             </dd>
+            <dt>Interventions</dt>
+            <dd>{run.activeInterventions.join(', ') || 'None active'}</dd>
+            {run.usedSignals.length > 0 && (
+              <>
+                <dt>Waits for signals</dt>
+                <dd>{run.usedSignals.join(', ')}</dd>
+              </>
+            )}
+            <dt>Last signal</dt>
+            <dd>{lastSignal ? describeSignal(lastSignal, run.usedSignals) : 'None received'}</dd>
           </dl>
           {run.saveProblem && (
             <p role="alert" className="problem">

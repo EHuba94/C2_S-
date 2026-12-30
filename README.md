@@ -2,7 +2,7 @@
 
 A local simulation of an air-traffic command workstation, for cognitive workload research. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
-**Current state:** milestones 0 to 4 are complete. You can build scenarios in the editor, run them in two windows with the full participant workstation, and export the CSV. The interventions and external signals are not built yet.
+**Current state:** milestones 0 to 5 are complete. You can build scenarios with interventions in the editor, run them in two windows, let a workload model send signals, and export the CSV. What remains is the check of the whole system under research conditions.
 
 ## Run it
 
@@ -53,6 +53,8 @@ All input is blocked before the start, during a pause and after the end.
 | `safety_alert` | |
 | `field_edited` | Aircraft, field, old and new value |
 | `zone_added`, `zone_edited`, `zone_deleted` | The zone, and for edits also how it was before |
+| `signal_received` | The signal, who sent it, the state of the run, and which interventions it started or ended |
+| `intervention_started`, `intervention_ended` | The intervention, what caused it (`time`, `duration` or `signal`) and the aircraft it applied to at that moment |
 | `run_started`, `run_paused`, `run_resumed`, `run_ended` | |
 
 ## Build a scenario
@@ -61,12 +63,31 @@ In the researcher window, select **New scenario**, or choose a scenario and sele
 
 - **Aircraft:** select **Add aircraft**, click the map to place its waypoints in order, then select **Finish route**. **Duplicate** copies the selected aircraft with its route and gives it the next callsign.
 - **Zones:** choose a shape, then drag on the map to draw it. Esc cancels. Select a zone to move, reshape, rename, recolor or delete it.
+- **Interventions:** see below.
 - **Settings:** duration, label fields, fields the participant can edit, and the map.
 - **Preview**, below the map: select **Play** to watch the aircraft fly, or drag the slider to any moment of the run.
 
 Target altitude, destination and ETA are optional. Empty values are left out of the aircraft's label.
 
 Nothing is saved until you select **Save**. Scenario files are in `data/scenarios/`.
+
+### Interventions
+
+An intervention changes how some aircraft look for a while. In the editor, open **Interventions** and select **Add intervention**. Then choose:
+
+- **Which aircraft:** all of them, or those that meet every condition, such as an altitude from 30000 ft. While you edit, the map marks the aircraft it applies to.
+- **What happens:** hide them, or change their color.
+- **When it starts and ends:** at a set time or on a signal, and after a set time or on another signal.
+
+During a run:
+
+- Conditions look at the current values. If the participant edits an aircraft so that it meets them, the intervention applies to it at once.
+- If several are active, all apply. Hiding always counts. For two colors, the one higher in the list wins. The CSV joins their names, such as `DECLUTTER|HIGHLIGHT`.
+- The form of an aircraft closes when the aircraft is hidden. Text that was not saved is lost.
+- A pause also stops the time of an active intervention.
+- Repeating the start signal of an active intervention does not extend it.
+
+The participant window never receives the names of interventions or signals.
 
 ### Use the same map for every participant
 
@@ -79,6 +100,40 @@ If the participant's window is more than about twice as wide or high as the edit
 An aircraft flies at the speed you give it in knots, multiplied by the **Speed multiplier** below the map. With 450 kt and a multiplier of 10, it moves like an aircraft at 4,500 kt while its label still shows 450 kt. The multiplier applies to all aircraft, so a faster aircraft always looks faster. It is `movementSpeedup` in the file, and new scenarios start at 1, true speed.
 
 At true speed, an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
+
+## Send signals from a workload model
+
+With the simulation running, send a signal by hand to try it:
+
+```bash
+python tools/send_signal.py HIGH_LOAD
+```
+
+From your own Python code, copy `tools/send_signal.py` beside it and use:
+
+```python
+from send_signal import send_signal
+
+send_signal("HIGH_LOAD", source="my-model")
+```
+
+Any other program can send JSON with `POST http://127.0.0.1:4400/api/signals`, or keep a WebSocket open to `ws://127.0.0.1:4400/ws/signals` and send the same JSON there:
+
+```json
+{ "signal": "HIGH_LOAD", "source": "my-model" }
+```
+
+`source` is optional. The answer lists the interventions that were started and ended. Names must match the scenario exactly, including capital letters. The researcher window shows which signals the scenario waits for, and what the last signal did.
+
+Signals have an effect only while a run is running. During a pause they are recorded but do nothing. Before the start and after the end they are only shown in the researcher window, which is useful for testing the connection.
+
+**If the model runs on another computer**, start the simulation with:
+
+```bash
+npm start -- --network-signals
+```
+
+It then prints the address to use. Other computers can only send signals, not open any page. There is no password, so use this only on a network you trust. Windows may ask whether to allow the connection.
 
 ## Drawing test for the lab computer
 

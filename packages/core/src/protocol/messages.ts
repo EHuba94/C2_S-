@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { RunStatus } from '../simulation/clock';
 import type { LiveState } from '../runtime/liveState';
 import type { ParticipantSession } from './participantSession';
+import type { ReceivedSignal } from './signals';
+import type { Visual } from '../interventions/effects';
 
 /** What the researcher window can ask for. The participant window cannot send these. */
 export const researcherCommandSchema = z.discriminatedUnion('type', [
@@ -27,17 +29,34 @@ export interface RunView {
   status: RunStatus;
   seconds: number;
   durationSeconds: number;
+  activeInterventions: string[];
+  /** Signals that the rules of this scenario react to. */
+  usedSignals: string[];
   /** Set when results cannot be written to disk. */
   saveProblem: string | null;
 }
 
 export type ResearcherMessage =
-  | { type: 'state'; run: RunView | null; participantConnected: boolean }
+  | {
+      type: 'state';
+      run: RunView | null;
+      participantConnected: boolean;
+      lastSignal: ReceivedSignal | null;
+    }
   | { type: 'problem'; message: string };
+
+/**
+ * What the participant sees. It says how aircraft look, but not why: rule names would reveal the
+ * design of the experiment.
+ */
+export interface ParticipantView {
+  readonly live: LiveState;
+  readonly visuals: Readonly<Record<string, Visual>>;
+}
 
 export type ParticipantMessage =
   | { type: 'session'; session: ParticipantSession | null }
-  | { type: 'live'; live: LiveState }
+  | ({ type: 'live' } & ParticipantView)
   | { type: 'clock'; status: RunStatus; seconds: number };
 
 export interface ScenarioListItem {

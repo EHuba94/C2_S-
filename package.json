@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "start": "npm run build && npm run serve",
+    "start": "npm run build && npm run serve --",
     "dev": "concurrently -k -n server,web \"npm run serve\" \"npm run dev -w @c2/web\"",
     "build": "npm run build -w @c2/web",
     "serve": "tsx apps/server/src/main.ts",

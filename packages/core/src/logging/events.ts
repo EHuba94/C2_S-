@@ -1,4 +1,4 @@
-/** Everything the event file can record. Signals and interventions arrive with M5. */
+/** Everything the event file can record. */
 export type EventType =
   | 'run_started'
   | 'run_paused'
@@ -9,6 +9,9 @@ export type EventType =
   | 'field_edited'
   | 'zone_added'
   | 'zone_edited'
-  | 'zone_deleted';
+  | 'zone_deleted'
+  | 'signal_received'
+  | 'intervention_started'
+  | 'intervention_ended';
 
 export type EventDetails = Record<string, unknown>;

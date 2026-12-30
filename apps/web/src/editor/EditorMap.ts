@@ -1,14 +1,17 @@
 import {
   aircraftSchema,
   createFlight,
+  combineEffects,
   formatLabel,
   holdingLine,
+  matches,
   moveRoute,
   positionAt,
   routeLine,
   type Aircraft,
   type Flight,
   type LonLat,
+  type Rule,
   type Scenario,
   type ZoneShape,
 } from '@c2/core';
@@ -31,6 +34,8 @@ export interface EditorView {
   scenario: Scenario;
   selection: Selection;
   tool: Tool;
+  /** A rule whose effect is shown on the aircraft it applies to, or null. */
+  shownRule: Rule | null;
 }
 
 export interface EditorEvents {
@@ -42,6 +47,8 @@ export interface EditorEvents {
 }
 
 const SELECTED_COLOR = '#ff7ac6';
+/** The researcher still has to see which aircraft a rule hides. */
+const HIDDEN_COLOR = '#5b6d85';
 const ROUTE_HIT_LAYER = 'route-hit';
 
 const toLonLat = (position: LngLat): LonLat => {
@@ -243,6 +250,13 @@ export class EditorMap {
       .setData({ type: 'FeatureCollection', features });
   }
 
+  private ruleColor({ fields }: Aircraft): string | undefined {
+    const rule = this.view!.shownRule;
+    if (!rule || !matches(rule, fields)) return undefined;
+    const { hidden, color } = combineEffects([rule]);
+    return hidden ? HIDDEN_COLOR : color;
+  }
+
   private drawTracks(): void {
     if (!this.view) return;
     const { scenario } = this.view;
@@ -256,7 +270,10 @@ export class EditorMap {
           id: aircraft.id,
           type: aircraft.fields.type,
           label: formatLabel(aircraft.fields, scenario.labelFields),
-          color: aircraft.id === selectedId ? SELECTED_COLOR : TRACK_COLORS[this.style],
+          color:
+            aircraft.id === selectedId
+              ? SELECTED_COLOR
+              : (this.ruleColor(aircraft) ?? TRACK_COLORS[this.style]),
         };
       }),
     );

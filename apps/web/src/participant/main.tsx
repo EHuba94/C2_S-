@@ -5,6 +5,7 @@ import {
   type ParticipantAction,
   type ParticipantMessage,
   type ParticipantSession,
+  type ParticipantView,
   type RunStatus,
 } from '@c2/core';
 import type { Map as MapLibreMap } from 'maplibre-gl';
@@ -29,12 +30,14 @@ const clock = new SimulationClock();
 function Workstation({
   session,
   live,
+  visuals,
   status,
   act,
   send,
 }: {
   session: ParticipantSession;
   live: LiveState;
+  visuals: ParticipantView['visuals'];
   status: RunStatus;
   /** Changes the state of the run. */
   act: (action: ParticipantAction) => void;
@@ -89,8 +92,8 @@ function Workstation({
   }, [session]);
 
   useEffect(() => {
-    map?.update({ live: active ? live : null, selectedZoneId: openZoneId, tool });
-  }, [map, live, active, openZoneId, tool]);
+    map?.update({ live: active ? live : null, visuals, selectedZoneId: openZoneId, tool });
+  }, [map, live, visuals, active, openZoneId, tool]);
 
   useEffect(() => captureClicks((x, y) => map?.zoneAt(x, y) ?? null, send), [map, send]);
 
@@ -103,6 +106,10 @@ function Workstation({
 
   // Nothing is left over from a run that has ended, and a pause cancels an unfinished drawing.
   if (!active && forms.length > 0) setForms([]);
+  // The form of a hidden aircraft closes, and stays closed when the aircraft comes back.
+  if (forms.some(({ id }) => visuals[id]?.hidden)) {
+    setForms(forms.filter(({ id }) => !visuals[id]?.hidden));
+  }
   if (status !== 'running' && tool !== null) setTool(null);
 
   return (
@@ -173,7 +180,7 @@ function Workstation({
 function Participant() {
   const connection = useRef<Connection>(null);
   const [session, setSession] = useState<ParticipantSession | null>(null);
-  const [live, setLive] = useState<LiveState | null>(null);
+  const [view, setView] = useState<ParticipantView | null>(null);
   const [status, setStatus] = useState<RunStatus>('ready');
 
   useEffect(() => {
@@ -185,7 +192,7 @@ function Participant() {
             current?.id === message.session?.id ? current : message.session,
           );
         case 'live':
-          return setLive(message.live);
+          return setView({ live: message.live, visuals: message.visuals });
         case 'clock':
           clock.sync(message.status, message.seconds);
           return setStatus(message.status);
@@ -198,22 +205,23 @@ function Participant() {
   const [send] = useState(() => (action: ParticipantAction) => connection.current?.send(action));
   /** Shows the change at once. The server records it and answers with the resulting state. */
   const act = (action: ParticipantAction) => {
-    setLive((current) =>
-      current && session
-        ? (applyAction(current, action, session.editableFields)?.state ?? current)
-        : current,
-    );
+    setView((current) => {
+      const change =
+        current && session && applyAction(current.live, action, session.editableFields);
+      return change ? { ...current, live: change.state } : current;
+    });
     send(action);
   };
 
   // Nothing here may reveal the state of the experiment, including connection problems.
   return (
     session &&
-    live && (
+    view && (
       <Workstation
         key={session.id}
         session={session}
-        live={live}
+        live={view.live}
+        visuals={view.visuals}
         status={status}
         act={act}
         send={send}

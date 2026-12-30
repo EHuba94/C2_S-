@@ -3,6 +3,7 @@ import {
   formatLabel,
   positionAt,
   type LiveState,
+  type ParticipantView,
   type ParticipantSession,
   type ZoneShape,
 } from '@c2/core';
@@ -15,6 +16,7 @@ import type { SimulationClock } from './SimulationClock';
 export interface WorkstationView {
   /** Null before the start and after the end, when the map is empty. */
   live: LiveState | null;
+  visuals: ParticipantView['visuals'];
   selectedZoneId: string | null;
   tool: ZoneTool | null;
 }
@@ -28,7 +30,7 @@ export interface WorkstationEvents {
 
 /** Draws aircraft in every frame and zones when they change, and reports clicks on them. */
 export class WorkstationMap {
-  private view: WorkstationView = { live: null, selectedZoneId: null, tool: null };
+  private view: WorkstationView = { live: null, visuals: {}, selectedZoneId: null, tool: null };
   private zones: ZoneEditor | null = null;
   private readonly tracks: SvgTrackRenderer;
   /** Built from the scenario only, so edits by the participant cannot move an aircraft. */
@@ -100,12 +102,12 @@ export class WorkstationMap {
 
   private drawAircraft(): void {
     const seconds = this.clock.read();
-    const color = TRACK_COLORS[this.style];
     this.tracks.render(
       this.labels.map((label) => ({
         ...label,
         ...positionAt(this.flights.get(label.id)!, seconds),
-        color,
+        color: this.view.visuals[label.id]?.color ?? TRACK_COLORS[this.style],
+        hidden: this.view.visuals[label.id]?.hidden,
       })),
     );
   }

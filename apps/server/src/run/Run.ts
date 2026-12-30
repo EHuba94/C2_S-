@@ -1,16 +1,26 @@
 import {
+  activeRules,
   applyAction,
+  applySignal,
+  applyTime,
   createClock,
   createLiveState,
+  nextChangeAt,
+  NO_INTERVENTIONS,
   pauseClock,
   secondsAt,
   startClock,
   stopClock,
   TimeSeries,
   updateClock,
+  visualsOf,
   type EventDetails,
   type EventType,
   type LiveState,
+  type ParticipantView,
+  type Signal,
+  type SignalResult,
+  type Step,
   type ParticipantAction,
   type RunClock,
   type RunSnapshot,
@@ -36,8 +46,9 @@ export interface RunOutput {
  * never counted in a second that had passed before it happened.
  */
 export class Run {
-  /** What the participant has changed so far. */
-  live: LiveState;
+  /** What the participant sees now. It is a new object after every change. */
+  view: ParticipantView;
+  private interventions = NO_INTERVENTIONS;
   private clock: RunClock;
   private nextSecond = 0;
   private output: RunOutput | null = null;
@@ -50,7 +61,7 @@ export class Run {
     private readonly startDetails: EventDetails = {},
   ) {
     this.clock = createClock(scenario.durationSeconds);
-    this.live = createLiveState(scenario);
+    this.view = { live: createLiveState(scenario), visuals: {} };
   }
 
   get status() {
@@ -71,8 +82,10 @@ export class Run {
       this.output.addRows(this.series.header());
     }
     this.clock = started;
-    if (isFirstStart) this.record('run_started', this.startDetails);
+    // Written before anything that is due at second 0.
+    if (isFirstStart) this.writeEvent('run_started', this.time.wall(), 0, this.startDetails);
     else this.record('run_resumed');
+    this.advance();
   }
 
   pause(): void {
@@ -91,28 +104,59 @@ export class Run {
     this.record('run_ended', { reason: 'stopped' });
   }
 
+  /** Names of the active rules, in the order of the scenario. */
+  get activeInterventions(): string[] {
+    return activeRules(this.scenario.rules, this.interventions).map(({ name }) => name);
+  }
+
+  /**
+   * Applies and records a signal from the workload model. It has an effect only while the run is
+   * going, and is not recorded before the start or after the end.
+   */
+  signal({ signal, source }: Signal): SignalResult {
+    this.advance();
+    const run = this.clock.status;
+    const { seconds } = this;
+    const step =
+      run === 'running'
+        ? applySignal(this.scenario.rules, this.interventions, signal, seconds)
+        : { state: this.interventions, transitions: [] };
+    const names = (change: 'started' | 'ended') =>
+      step.transitions.filter((item) => item.change === change).map(({ rule }) => rule.name);
+    const result = { run, started: names('started'), ended: names('ended') };
+    const wallTimeMs = this.time.wall();
+    if (run !== 'ended') {
+      this.writeEvent('signal_received', wallTimeMs, seconds, { signal, source, ...result });
+    }
+    this.intervene(step, wallTimeMs, seconds);
+    return result;
+  }
+
   /** Applies and records what the participant did. Input counts only while the run is going. */
   handle(action: ParticipantAction): void {
     this.advance();
     if (this.clock.status !== 'running') return;
     if (action.type === 'click') {
       const { type, ...details } = action;
-      const callsign = this.live.fields[action.aircraftId ?? '']?.callsign;
+      const callsign = this.view.live.fields[action.aircraftId ?? '']?.callsign;
       return this.record(type, { ...details, callsign });
     }
     if (action.type === 'safety_alert') return this.record(action.type);
-    const change = applyAction(this.live, action, this.scenario.editableFields);
+    const change = applyAction(this.view.live, action, this.scenario.editableFields);
     if (!change) return;
-    this.live = change.state;
     this.record(change.event.type, change.event.details);
+    this.updateView(change.state);
   }
 
   record(type: EventType, details: EventDetails = {}): void {
     this.advance();
-    this.writeEvent(type, this.time.wall(), details);
+    this.writeEvent(type, this.time.wall(), this.seconds, details);
   }
 
-  /** Writes all rows that are due and ends the run when its time is up. Call this often. */
+  /**
+   * Writes all rows and applies all interventions that are due, in order, and ends the run when
+   * its time is up. Call this often.
+   */
   advance(): void {
     const clock = this.clock;
     if (clock.status !== 'running') return;
@@ -123,38 +167,74 @@ export class Run {
       return this.time.wall() - (now - dueMs);
     };
     const seconds = secondsAt(clock, now);
-    for (; this.nextSecond <= seconds; this.nextSecond++) {
-      this.output?.addRows(
-        this.series.row({
-          second: this.nextSecond,
-          wallTimeMs: wallTimeAt(this.nextSecond),
-          state: this.snapshot(),
-        }),
-      );
+    for (;;) {
+      const change = nextChangeAt(this.scenario.rules, this.interventions);
+      if (Math.min(change, this.nextSecond) > seconds) break;
+      // A row shows the state after everything that happens at its second.
+      if (change <= this.nextSecond) {
+        const step = applyTime(this.scenario.rules, this.interventions, change);
+        this.intervene(step, wallTimeAt(change), change);
+      } else {
+        this.writeRow(this.nextSecond, wallTimeAt(this.nextSecond));
+        this.nextSecond++;
+      }
     }
     this.clock = updateClock(clock, now);
     if (this.clock.status === 'ended') {
-      this.writeEvent('run_ended', wallTimeAt(seconds), { reason: 'completed' });
+      this.writeEvent('run_ended', wallTimeAt(seconds), seconds, { reason: 'completed' });
     }
   }
 
-  private writeEvent(type: EventType, wallTimeMs: number, details: EventDetails): void {
+  private intervene({ state, transitions }: Step, wallTimeMs: number, seconds: number): void {
+    if (transitions.length === 0) return;
+    this.interventions = state;
+    this.updateView(this.view.live);
+    for (const { rule, change, by } of transitions) {
+      const affected = Object.keys(visualsOf([rule], this.view.live.fields));
+      this.writeEvent(`intervention_${change}`, wallTimeMs, seconds, {
+        intervention: rule.name,
+        by,
+        aircraftIds: affected,
+      });
+    }
+  }
+
+  /** Rules look at current values, so an edit can bring an aircraft under a rule or free it. */
+  private updateView(live: LiveState): void {
+    const active = activeRules(this.scenario.rules, this.interventions);
+    this.view = { live, visuals: visualsOf(active, live.fields) };
+  }
+
+  private writeRow(second: number, wallTimeMs: number): void {
+    this.output?.addRows(this.series.row({ second, wallTimeMs, state: this.snapshot() }));
+  }
+
+  private writeEvent(
+    type: EventType,
+    wallTimeMs: number,
+    seconds: number,
+    details: EventDetails,
+  ): void {
+    if (!this.output) return;
     this.series.count(type);
     const event = {
       time: new Date(wallTimeMs).toISOString(),
-      sim_seconds: Math.round(this.seconds * 1000) / 1000,
+      sim_seconds: Math.round(seconds * 1000) / 1000,
       type,
       ...details,
     };
-    this.output?.addEvent(`${JSON.stringify(event)}\n`);
+    this.output.addEvent(`${JSON.stringify(event)}\n`);
   }
 
   private snapshot(): RunSnapshot {
+    const { live, visuals } = this.view;
+    const totalTracks = this.scenario.aircraft.length;
+    const hidden = Object.values(visuals).filter((visual) => visual.hidden).length;
     return {
-      activeInterventions: [],
-      totalTracks: this.scenario.aircraft.length,
-      visibleTracks: this.scenario.aircraft.length,
-      totalZones: this.live.zones.length,
+      activeInterventions: this.activeInterventions,
+      totalTracks,
+      visibleTracks: totalTracks - hidden,
+      totalZones: live.zones.length,
     };
   }
 }

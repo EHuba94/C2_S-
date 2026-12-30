@@ -23,16 +23,16 @@ const conditionSchema = z.discriminatedUnion('field', [
   }),
 ]);
 
-const signalName = z.string().trim().min(1).max(60);
+export const signalNameSchema = z.string().trim().min(1).max(60);
 
 const triggerSchema = z.discriminatedUnion('on', [
   z.strictObject({ on: z.literal('time'), atSecond: z.number().int().min(0) }),
-  z.strictObject({ on: z.literal('signal'), signal: signalName }),
+  z.strictObject({ on: z.literal('signal'), signal: signalNameSchema }),
 ]);
 
 const revertSchema = z.discriminatedUnion('on', [
   z.strictObject({ on: z.literal('duration'), seconds: z.number().int().positive() }),
-  z.strictObject({ on: z.literal('signal'), signal: signalName }),
+  z.strictObject({ on: z.literal('signal'), signal: signalNameSchema }),
 ]);
 
 const effectSchema = z.discriminatedUnion('kind', [

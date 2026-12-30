@@ -4,20 +4,32 @@ import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import { parseScenario } from '@c2/core';
-import Fastify from 'fastify';
+import Fastify, { type FastifyError } from 'fastify';
 import { ZodError } from 'zod';
 import { registerMapAreas } from './mapAreas';
 import { RunController } from './run/RunController';
 import { createScenario, listScenarios, loadScenario, replaceScenario } from './scenarios';
+import { registerSignals, SIGNAL_PATHS } from './signals';
 import { softwareVersion } from './version';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
-/** True for addresses of this computer, on any port. */
+/** True for page addresses of this computer, on any port. */
 const isLocal = (url: string) =>
   URL.canParse(url) && ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
 
-export function createServer(dataDir = join(root, 'data')) {
+const LOOPBACK = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+
+interface ServerOptions {
+  dataDir?: string;
+  /** Accept signals, and nothing else, from other computers. */
+  networkSignals?: boolean;
+}
+
+export function createServer({
+  dataDir = join(root, 'data'),
+  networkSignals = false,
+}: ServerOptions = {}) {
   const app = Fastify({ bodyLimit: 10 * 1024 * 1024 });
   const scenariosDir = resolve(dataDir, 'scenarios');
   const controller = new RunController(resolve(dataDir), softwareVersion(root));
@@ -26,7 +38,10 @@ export function createServer(dataDir = join(root, 'data')) {
   // Any website open on this computer could otherwise reach the server and control a run.
   app.addHook('onRequest', async (request, reply) => {
     const { host, origin } = request.headers;
-    if (!isLocal(`http://${host}`) || (origin !== undefined && !isLocal(origin))) {
+    const isSignal = SIGNAL_PATHS.includes(request.url.split('?')[0]!);
+    const fromHere = LOOPBACK.includes(request.ip) && isLocal(`http://${host}`);
+    const allowed = fromHere || (networkSignals && isSignal);
+    if (!allowed || (origin !== undefined && !isLocal(origin))) {
       return reply.code(403).send('Only pages from this computer are allowed');
     }
   });
@@ -42,9 +57,12 @@ export function createServer(dataDir = join(root, 'data')) {
   app.get('/api/map-config', async () =>
     JSON.parse(await readFile(join(root, 'config/map.json'), 'utf8')),
   );
-  app.setErrorHandler((error: Error, _, reply) =>
-    reply.code(error instanceof ZodError ? 400 : 500).send({ problems: [error.message] }),
+  app.setErrorHandler((error: FastifyError, _, reply) =>
+    reply
+      .code(error instanceof ZodError ? 400 : (error.statusCode ?? 500))
+      .send({ problems: [error.message] }),
   );
+  registerSignals(app, (signal) => controller.signal(signal));
   registerMapAreas(app, resolve(dataDir, 'maps'));
 
   app.get('/api/scenarios', () => listScenarios(scenariosDir));

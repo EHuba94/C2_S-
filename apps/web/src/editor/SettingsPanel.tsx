@@ -77,12 +77,6 @@ export function SettingsPanel({ scenario, change, map, view }: PanelProps) {
           />
         )}
       </fieldset>
-      {scenario.rules.length > 0 && (
-        <p className="hint">
-          This scenario has {scenario.rules.length} intervention rules. They are kept when you save,
-          and can be edited here in a later version.
-        </p>
-      )}
     </>
   );
 }

@@ -1,61 +1,12 @@
-import { readFile } from 'node:fs/promises';
-import {
-  createFlight,
-  parseScenario,
-  positionAt,
-  type LonLat,
-  type Scenario,
-  type Zone,
-} from '@c2/core';
-import type { APIRequestContext, Page } from '@playwright/test';
-import { ADDRESS, PORTS } from './ports';
+import { createFlight, positionAt, type LonLat, type Scenario, type Zone } from '@c2/core';
+import type { Page } from '@playwright/test';
+import { ADDRESS } from './ports';
+import { button, clickAircraft, command, form, mapArea, startRun, stopRun, track } from './session';
 import { expect, test } from './setup';
 
 test.use({ baseURL: ADDRESS.workstation });
 // All tests here share the one run that this server can hold.
 test.describe.configure({ mode: 'serial' });
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const form = (page: Page, name: string) => page.getByRole('form', { name, exact: true });
-const mapArea = (page: Page) => page.locator('.map-area');
-const track = (page: Page, id: string) => page.locator(`[data-track-id="${id}"]`);
-const command = (page: Page, name: string) => button(page, name).click();
-
-/** Loads a variant of the long test scenario and starts it. */
-async function startRun(page: Page, request: APIRequestContext, change: object = {}) {
-  const { scenario } = await (await request.get('/api/scenarios/long.json')).json();
-  const response = await request.post('/api/scenarios', { data: { ...scenario, ...change } });
-  const { file } = await response.json();
-  const participant = await page.context().newPage();
-  await participant.goto('/participant?style=blank');
-  await page.goto('/researcher');
-  await page.getByLabel('Scenario').selectOption(file);
-  await command(page, 'Load scenario');
-  await expect(participant.locator('.maplibregl-canvas')).toBeVisible();
-  await command(page, 'Start');
-  await expect(participant.locator('.track')).toHaveCount(3);
-  const parsed = parseScenario({ ...scenario, ...change });
-  if (!parsed.ok) throw new Error(parsed.problems.join());
-  return { participant, scenario: parsed.scenario };
-}
-
-/** Stops the run and reads the files it left. */
-async function stopRun(page: Page) {
-  await command(page, 'Stop');
-  const folder = (await page.locator('code').textContent())!;
-  const read = (file: string) =>
-    readFile(`e2e/.${folder.replace('/', `/${PORTS.workstation}/`)}/${file}`, 'utf8');
-  const events = (await read('events.jsonl'))
-    .trimEnd()
-    .split('\n')
-    .map((line) => JSON.parse(line));
-  const last = (await read('timeseries.csv')).trimEnd().split('\n').at(-1)!.split(',');
-  return {
-    events,
-    ofType: (type: string) => events.filter((event) => event.type === type),
-    last: { tracks: last[3], zones: last[5], clicks: Number(last[6]), alerts: Number(last[7]) },
-  };
-}
 
 /** Where a place is on the page, computed apart from the map library. */
 async function toPage(page: Page, { map }: Scenario, point: LonLat) {
@@ -68,12 +19,6 @@ async function toPage(page: Page, { map }: Scenario, point: LonLat) {
     x: box.x + box.width / 2 + x(point) - x(map.center),
     y: box.y + box.height / 2 + y(point) - y(map.center),
   };
-}
-
-/** Aircraft never stand still, so the usual wait for a steady target would not end. */
-async function clickAircraft(page: Page, id: string) {
-  const box = (await track(page, id).locator('svg').boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 async function drag(page: Page, from: [number, number], to: [number, number]) {

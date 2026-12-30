@@ -537,6 +537,19 @@ button:disabled {
   width: 10px;
   height: 10px;
 }
+.condition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.condition > div {
+  display: grid;
+  gap: 8px;
+}
 .waypoints {
   display: grid;
   gap: 8px;

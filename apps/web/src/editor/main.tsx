@@ -15,6 +15,7 @@ import { DrawingHint } from '../map/zoneTools';
 import '../theme.css';
 import { AircraftPanel } from './AircraftPanel';
 import { EditorMap, type Selection, type Tool } from './EditorMap';
+import { RulesPanel } from './RulesPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { NumberField } from './inputs';
 import { ZonesPanel } from './ZonesPanel';
@@ -30,7 +31,12 @@ export interface PanelProps {
   view: MapLibreMap | null;
 }
 
-const TABS = { aircraft: 'Aircraft', zones: 'Zones', settings: 'Settings' };
+const TABS = {
+  aircraft: 'Aircraft',
+  zones: 'Zones',
+  rules: 'Interventions',
+  settings: 'Settings',
+};
 type Tab = keyof typeof TABS;
 
 const formatTime = (seconds: number) =>
@@ -43,6 +49,8 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
   const [selection, setSelection] = useState<Selection>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [tab, setTab] = useState<Tab>('aircraft');
+  /** Position in the list of rules, because rule names change while they are typed. */
+  const [ruleIndex, setRuleIndex] = useState<number | null>(null);
   const [previewSecond, setPreviewSecond] = useState(0);
   const [playRequested, setPlayRequested] = useState(false);
   const [message, setMessage] = useState<string[]>([]);
@@ -108,8 +116,9 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
   }, [style, savedArea]);
 
   useEffect(() => {
-    map?.update({ scenario, selection, tool });
-  }, [map, scenario, selection, tool]);
+    const shownRule = tab === 'rules' ? (scenario.rules[ruleIndex ?? -1] ?? null) : null;
+    map?.update({ scenario, selection, tool, shownRule });
+  }, [map, scenario, selection, tool, tab, ruleIndex]);
 
   useEffect(() => map?.preview(shownSecond), [map, shownSecond]);
 
@@ -244,6 +253,7 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
                 aria-pressed={tab === name}
                 onClick={() => {
                   setTab(name);
+                  if (name === 'rules') setSelection(null);
                   setTool('select');
                 }}
               >
@@ -254,6 +264,14 @@ function Editor({ initial, initialFile }: { initial: Scenario; initialFile: stri
         </header>
         {tab === 'aircraft' && <AircraftPanel {...panel} />}
         {tab === 'zones' && <ZonesPanel {...panel} />}
+        {tab === 'rules' && (
+          <RulesPanel
+            scenario={scenario}
+            change={setScenario}
+            index={ruleIndex}
+            setIndex={setRuleIndex}
+          />
+        )}
         {tab === 'settings' && <SettingsPanel {...panel} />}
       </aside>
     </div>

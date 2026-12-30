@@ -33,12 +33,9 @@ function pass(durationMs: number, steps = [47, 61, 53, 110]) {
   }
 }
 
-beforeEach(() => {
-  ms = 0;
-  csv = '';
-  events = [];
-  run = new Run(
-    scenario,
+const create = (withScenario: Scenario) =>
+  new Run(
+    withScenario,
     { now: () => 777_000 + ms, wall: () => WALL_START + ms },
     () => ({
       addRows: (text) => (csv += text),
@@ -46,6 +43,12 @@ beforeEach(() => {
     }),
     { participant: 'P01' },
   );
+
+beforeEach(() => {
+  ms = 0;
+  csv = '';
+  events = [];
+  run = create(scenario);
 });
 
 describe('Run', () => {
@@ -65,10 +68,11 @@ describe('Run', () => {
     expect(wallOffsets()).toEqual(upTo(60).map((s) => s * 1000));
     expect(events.map((e) => [e.type, e.sim_seconds])).toEqual([
       ['run_started', 0],
+      ['intervention_started', 60],
       ['run_ended', 60],
     ]);
     expect(events[0]).toMatchObject({ participant: 'P01' });
-    expect(events[1]).toMatchObject({ reason: 'completed', time: '2026-06-01T12:01:00.000Z' });
+    expect(events[2]).toMatchObject({ reason: 'completed', time: '2026-06-01T12:01:00.000Z' });
   });
 
   it('fills in every missed second, with the time it was due, after a stall', () => {
@@ -164,7 +168,7 @@ describe('participant actions', () => {
       run.handle({ type: 'edit_field', aircraftId: 'a1', field: 'speed', value: 100 });
       run.handle({ type: 'add_zone', zone });
     };
-    const before = run.live;
+    const before = run.view;
     everything();
     run.start();
     pass(1200);
@@ -173,7 +177,7 @@ describe('participant actions', () => {
     run.start();
     run.stop();
     everything();
-    expect(run.live).toBe(before);
+    expect(run.view).toBe(before);
     expect(events.map(({ type }) => type)).toEqual([
       'run_started',
       'run_paused',
@@ -191,8 +195,95 @@ describe('participant actions', () => {
     run.handle({ type: 'delete_zone', zoneId: 'new' });
     pass(1000);
     expect(rows().map((cells) => cells[5])).toEqual(['1', '2', '1']);
-    expect(run.live.fields.a1!.speed).toBe(100);
+    expect(run.view.live.fields.a1!.speed).toBe(100);
     expect(events[2]).toMatchObject({ type: 'field_edited', field: 'speed', from: 450, to: 100 });
     expect(scenario).toEqual(original);
+  });
+});
+
+describe('interventions', () => {
+  const column = (index: number) => rows().map((cells) => cells[index]);
+
+  it('applies the schedule before the row of that second, and reverts on time', () => {
+    const rules = scenario.rules.map((rule) =>
+      rule.name === 'HIGHLIGHT' ? { ...rule, trigger: { on: 'time' as const, atSecond: 2 } } : rule,
+    );
+    rules[1] = { ...rules[1]!, revert: { on: 'duration', seconds: 2 }, effect: { kind: 'hide' } };
+    run = create({ ...scenario, rules });
+    run.start();
+    // One long stall must give the same result as regular updates.
+    pass(5500, [5500]);
+    expect(column(2)).toEqual(['NONE', 'NONE', 'HIGHLIGHT', 'HIGHLIGHT', 'NONE', 'NONE']);
+    expect(column(4)).toEqual(['3', '3', '2', '2', '3', '3']);
+    expect(events.slice(1)).toMatchObject([
+      { type: 'intervention_started', sim_seconds: 2, by: 'time', aircraftIds: ['a3'] },
+      { type: 'intervention_ended', sim_seconds: 4, by: 'duration' },
+    ]);
+    expect(Date.parse(String(events[1]!.time)) - WALL_START).toBe(2000);
+  });
+
+  it('starts at second 0 after the run itself, and is in the first row', () => {
+    const [first] = scenario.rules;
+    run = create({
+      ...scenario,
+      rules: [{ ...first!, trigger: { on: 'time', atSecond: 0 } }],
+    });
+    run.start();
+    expect(events.map(({ type }) => type)).toEqual(['run_started', 'intervention_started']);
+    expect(column(2)).toEqual(['DECLUTTER']);
+  });
+
+  it('reacts to signals, and an edit can bring an aircraft under a rule or free it', () => {
+    run.start();
+    pass(1500);
+    expect(run.signal({ signal: 'HIGH_LOAD', source: 'model' })).toEqual({
+      run: 'running',
+      started: ['DECLUTTER'],
+      ended: [],
+    });
+    expect(run.view.visuals).toEqual({ a1: { hidden: true } });
+    const altitude = (aircraftId: string, value: number) =>
+      run.handle({ type: 'edit_field', aircraftId, field: 'altitude', value });
+    altitude('a2', 30_000);
+    expect(run.view.visuals).toEqual({ a1: { hidden: true }, a2: { hidden: true } });
+    pass(1000);
+    altitude('a1', 29_999);
+    altitude('a2', 1000);
+    expect(run.view.visuals).toEqual({});
+    pass(1000);
+    expect(run.signal({ signal: 'NORMAL_LOAD' }).ended).toEqual(['DECLUTTER']);
+    pass(1000);
+    expect(column(2)).toEqual(['NONE', 'NONE', 'DECLUTTER', 'DECLUTTER', 'NONE']);
+    expect(column(4)).toEqual(['3', '3', '1', '3', '3']);
+    expect(events[1]).toMatchObject({
+      type: 'signal_received',
+      signal: 'HIGH_LOAD',
+      source: 'model',
+      started: ['DECLUTTER'],
+      sim_seconds: 1.5,
+    });
+  });
+
+  it('leaves the files of a finished run alone', () => {
+    run.start();
+    run.stop();
+    expect(run.signal({ signal: 'HIGH_LOAD' })).toEqual({ run: 'ended', started: [], ended: [] });
+    expect(events.at(-1)).toMatchObject({ type: 'run_ended' });
+  });
+
+  it('records signals during a pause without effect, and stops fixed durations', () => {
+    const [first] = scenario.rules;
+    run = create({ ...scenario, rules: [{ ...first!, revert: { on: 'duration', seconds: 3 } }] });
+    run.signal({ signal: 'HIGH_LOAD' });
+    run.start();
+    pass(1000);
+    run.signal({ signal: 'HIGH_LOAD' });
+    pass(1000);
+    run.pause();
+    pass(60_000);
+    expect(run.signal({ signal: 'HIGH_LOAD' })).toEqual({ run: 'paused', started: [], ended: [] });
+    run.start();
+    pass(3000);
+    expect(column(2)).toEqual(['NONE', 'NONE', 'DECLUTTER', 'DECLUTTER', 'NONE', 'NONE']);
   });
 });

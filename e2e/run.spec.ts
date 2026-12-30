@@ -43,7 +43,9 @@ async function checkCsv(download: Download, lastSecond?: number) {
   if (lastSecond !== undefined) expect(lines).toHaveLength(lastSecond + 1);
   const times = lines.map((line, second) => {
     const [time, ...values] = line.split(',');
-    expect(values).toEqual([String(second), 'NONE', '3', '3', '1', '0', '0']);
+    // The scheduled rule of the test scenarios starts at second 1.
+    const active = second < 1 ? 'NONE' : 'HIGHLIGHT';
+    expect(values).toEqual([String(second), active, '3', '3', '1', '0', '0']);
     expect(time).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
     return Date.parse(time!);
   });
@@ -104,12 +106,13 @@ test('start, pause, resume, stop: the participant follows and the CSV is exact',
     .map((line) => JSON.parse(line));
   expect(events.map(({ type }) => type)).toEqual([
     'run_started',
+    'intervention_started',
     'run_paused',
     'run_resumed',
     'run_ended',
   ]);
   expect(events[0]).toMatchObject({ scenario: 'Long test', participantCode: 'P07' });
-  expect(events[3]).toMatchObject({ reason: 'stopped' });
+  expect(events.at(-1)).toMatchObject({ reason: 'stopped' });
 });
 
 test('a run ends by itself and its CSV can be exported, also after a reload', async ({ page }) => {
