@@ -193,6 +193,19 @@ Settle the uncertain parts before building on them.
 
 **Done when:** the pilot session's CSV can be aligned with its audio recording and model output.
 
+**Status:** everything except the pilot session is complete. The [researcher guide](RESEARCHER_GUIDE.md) covers setup, sessions, signals and the CSV columns. `npm run check-run` checks the files of a finished run. An automated test plays the same session twice and compares the data.
+
+Full-length run on 2026-12-30, in the cloud session with a virtual screen and no map tiles: 60 minutes, 100 aircraft, one pause of 20 seconds, and a scripted participant and model.
+
+| Check | Result |
+|---|---|
+| Rows | 3,601 of 3,601, at most 3 ms from the time they were due, no drift |
+| Recorded actions | 2,341 clicks and 293 safety alerts, exactly as many as were made; 678 edits and 220 signals |
+| Frame rate | 60 fps throughout; 99% of frames within 16.8 ms, the longest 67 ms |
+| Memory | Participant page 8 to 10 MB, server at most 87 MB after starting, both steady |
+
+Still to be done in the lab: the frame rate on the participant's monitor with the real map, and the pilot session with audio and the real workload model.
+
 ## 5. Key designs
 
 ### 5.1 Interventions
