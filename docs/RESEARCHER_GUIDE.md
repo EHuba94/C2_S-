@@ -70,6 +70,14 @@ An aircraft flies at the speed you give it in knots, multiplied by the **Speed m
 
 At true speed, an airliner crosses a wide-area map at less than half a pixel per second and seems to stand still. The demo uses `20`. The run clock and the CSV always use real time.
 
+### Distances
+
+The bar at the bottom left of every map shows a distance in nautical miles (NM), also in the participant window. One knot is one nautical mile per hour, so at a multiplier of 1 a 450 kt aircraft covers 450 NM in an hour. With a multiplier of 10 it covers 4,500 NM, so a participant cannot work out arrival times from the label and the bar.
+
+The bar is exact at the middle height of the map. A flat map stretches towards the poles, so on a wide map the bar can be several percent off near the top and bottom.
+
+In the editor, a selected aircraft also shows the length of each part of its route, the total, and the time in the run at which it reaches its last waypoint. Participants never see these.
+
 ## Run a session
 
 **Before the participant arrives**

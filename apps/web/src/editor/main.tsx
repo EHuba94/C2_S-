@@ -10,6 +10,7 @@ import {
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { formatTime } from '../formatTime';
 import { createMap, loadMapConfig, styleFromUrl } from '../map/createMap';
 import { DrawingHint } from '../map/zoneTools';
 import '../theme.css';
@@ -38,9 +39,6 @@ const TABS = {
   settings: 'Settings',
 };
 type Tab = keyof typeof TABS;
-
-const formatTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 function Editor({ initial, initialFile }: { initial: Scenario; initialFile: string | null }) {
   const [scenario, setScenario] = useState(initial);

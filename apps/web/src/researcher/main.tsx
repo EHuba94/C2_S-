@@ -8,6 +8,7 @@ import type {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { connect, type Connection } from '../connect';
+import { formatTime } from '../formatTime';
 import '../theme.css';
 
 type State = Extract<ResearcherMessage, { type: 'state' }>;
@@ -18,9 +19,6 @@ const STATUS_TEXT: Record<RunStatus, string> = {
   paused: 'Paused',
   ended: 'Ended',
 };
-
-const formatTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /** Says what a signal did, so that a wrong name or a silent model is noticed early. */
 function describeSignal(received: ReceivedSignal, used: string[]): string {

@@ -47,7 +47,9 @@ export async function createMap(container: HTMLElement, view: MapView): Promise<
     pitchWithRotate: false,
     // Tile providers require their credit to stay visible, so it is never collapsed.
     attributionControl: { compact: false },
+    locale: { 'ScaleControl.NauticalMiles': 'NM' },
   });
+  map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   return map;

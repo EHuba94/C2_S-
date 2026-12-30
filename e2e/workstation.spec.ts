@@ -299,3 +299,32 @@ test('the clocks show local and UTC time, and nothing about the run', async ({ p
   await expect(participant.locator('body')).not.toContainText(/Secret|running|paused/i);
   await stopRun(page);
 });
+
+test('the scale bar shows the true distance, and never gets in the way', async ({
+  page,
+  request,
+}) => {
+  const { participant, scenario } = await startRun(page, request, { name: 'Scale' });
+  const scale = participant.locator('.maplibregl-ctrl-scale');
+  /** Compares the bar with the size of the map, computed apart from the map library. */
+  const expectTrue = async (zoom: number) => {
+    const { width } = (await scale.boundingBox())!;
+    const equatorNm = 360 * 60;
+    const latitude = (scenario.map.center.lat * Math.PI) / 180;
+    const nmPerPixel = (equatorNm * Math.cos(latitude)) / (512 * 2 ** zoom);
+    const shown = Number(/^([\d.]+)\sNM$/.exec((await scale.textContent())!)![1]);
+    // The border of the bar is drawn to the nearest pixel.
+    expect(Math.abs(shown / nmPerPixel - width)).toBeLessThan(1.5);
+    return shown;
+  };
+  const wide = await expectTrue(scenario.map.zoom);
+
+  const box = (await scale.boundingBox())!;
+  await participant.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await participant.mouse.move(700, 400);
+  await participant.mouse.wheel(0, -600);
+  await expect.poll(async () => parseFloat((await scale.textContent())!)).toBeLessThan(wide);
+
+  const { events } = await stopRun(page);
+  expect(events.filter(({ type }) => type === 'click')).toMatchObject([{ target: 'map' }]);
+});

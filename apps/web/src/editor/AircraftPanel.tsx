@@ -1,8 +1,7 @@
 import {
   addAircraft,
   AIRCRAFT_TYPES,
-  aircraftSchema,
-  createFlight,
+  distanceNm,
   duplicateAircraft,
   removeAircraft,
   updateAircraft,
@@ -10,8 +9,10 @@ import {
   type AircraftFields,
   type AircraftType,
   type LonLat,
+  type Scenario,
 } from '@c2/core';
 import type { ReactNode } from 'react';
+import { formatTime } from '../formatTime';
 import { Field, NumberField, OptionalNumberField, TextField } from './inputs';
 import type { PanelProps } from './main';
 
@@ -81,49 +82,66 @@ export function AircraftPanel({
           update={(changes) => change((current) => updateAircraft(current, selected.id, changes))}
           placing={tool === 'waypoints'}
           setPlacing={(placing) => setTool(placing ? 'waypoints' : 'select')}
-        >
-          <SpeedOnMap aircraft={selected} multiplier={scenario.movementSpeedup} />
-        </AircraftForm>
+          speedOnMap={
+            <SpeedOnMap speed={selected.fields.speed} multiplier={scenario.movementSpeedup} />
+          }
+          routeSummary={<RouteSummary aircraft={selected} scenario={scenario} />}
+        />
       )}
     </>
   );
 }
 
-const formatDuration = (seconds: number) => {
-  const minutes = Math.floor(seconds / 60);
-  if (minutes >= 60) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-  return minutes > 0 ? `${minutes} min ${Math.floor(seconds % 60)} s` : `${Math.ceil(seconds)} s`;
-};
+const formatNm = (nm: number) => `${nm < 100 ? nm.toFixed(1) : Math.round(nm)} NM`;
 
 /** Explains what the speed and the multiplier together do on the map. */
-function SpeedOnMap({ aircraft, multiplier }: { aircraft: Aircraft; multiplier: number }) {
-  const { speed } = aircraft.fields;
+function SpeedOnMap({ speed, multiplier }: { speed: number; multiplier: number }) {
   if (!(speed > 0 && multiplier > 0)) return null;
-  const flight = aircraftSchema.safeParse(aircraft).success
-    ? createFlight(aircraft, multiplier)
-    : null;
   return (
     <p className="hint" aria-label="Speed on the map">
       {multiplier === 1
         ? `Moves on the map at its true speed, ${speed} kt.`
         : `Moves on the map at ${speed} × ${multiplier} = ${Math.round(speed * multiplier)} kt. The label still shows ${speed} kt.`}
-      {flight && ` Flies its route in ${formatDuration((flight.routeNm / flight.speedKt) * 3600)}.`}
     </p>
   );
 }
+
+/** The length of the route, and when the aircraft reaches its last waypoint during a run. */
+function RouteSummary({ aircraft, scenario }: { aircraft: Aircraft; scenario: Scenario }) {
+  const { route, fields } = aircraft;
+  const { movementSpeedup, durationSeconds } = scenario;
+  const lengthNm = legLengths(route).reduce((total, leg) => total + leg, 0);
+  if (!(lengthNm > 0)) return null;
+  const seconds = Math.round((lengthNm / (fields.speed * movementSpeedup)) * 3600);
+  const knowsArrival = fields.speed > 0 && movementSpeedup > 0;
+  return (
+    <p aria-label="Route length">
+      {formatNm(lengthNm)}
+      {knowsArrival && `, arrives at ${formatTime(seconds)}`}
+      {knowsArrival &&
+        seconds > durationSeconds &&
+        `, after the run has ended (${formatTime(durationSeconds)})`}
+    </p>
+  );
+}
+
+const legLengths = (route: readonly LonLat[]) =>
+  route.slice(1).map((point, index) => distanceNm(route[index]!, point));
 
 function AircraftForm({
   aircraft: { fields, route, holdingRadiusNm },
   update,
   placing,
   setPlacing,
-  children,
+  speedOnMap,
+  routeSummary,
 }: {
   aircraft: Aircraft;
   update: (changes: (aircraft: Aircraft) => Partial<Aircraft>) => void;
   placing: boolean;
   setPlacing: (placing: boolean) => void;
-  children: ReactNode;
+  speedOnMap: ReactNode;
+  routeSummary: ReactNode;
 }) {
   const setField = (changes: Partial<AircraftFields>) =>
     update((current) => ({ fields: { ...current.fields, ...changes } }));
@@ -138,6 +156,8 @@ function AircraftForm({
       const middle = { lon: (from.lon + to.lon) / 2, lat: (from.lat + to.lat) / 2 };
       return points.toSpliced(index + 1, 0, middle);
     });
+
+  const legs = legLengths(route);
 
   return (
     <section>
@@ -185,14 +205,15 @@ function AircraftForm({
           placeholder="Optional"
         />
         <NumberField
-          label="Holding radius (nm)"
+          label="Holding radius (NM)"
           value={holdingRadiusNm}
           onChange={(radius) => update(() => ({ holdingRadiusNm: radius }))}
           step="any"
         />
       </div>
-      {children}
+      {speedOnMap}
       <h3>Route</h3>
+      {routeSummary}
       <div className="controls">
         <button aria-pressed={placing} onClick={() => setPlacing(!placing)}>
           {placing ? 'Finish route' : 'Add waypoints'}
@@ -206,6 +227,11 @@ function AircraftForm({
       <ol className="waypoints" aria-label="Waypoints">
         {route.map((point, index) => (
           <li key={index}>
+            {index > 0 && legs[index - 1]! >= 0 && (
+              <span className="hint">
+                {formatNm(legs[index - 1]!)} from waypoint {index}
+              </span>
+            )}
             <NumberField
               label="Latitude"
               value={point.lat}

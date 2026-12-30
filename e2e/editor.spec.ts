@@ -288,6 +288,31 @@ test('aircraft fly at their speed, or a chosen number of times faster', async ({
   expect(aircraft[0]!.fields).toMatchObject({ speed: 450, targetAltitude: null });
 });
 
+test('route distances and the arrival time are shown', async ({ page }) => {
+  await openEditor(page);
+  await press(page, 'Add aircraft');
+  for (const x of [100, 300, 500]) await page.mouse.click(x, 300);
+  await press(page, 'Finish route');
+  // Straight north, where one degree is 60 NM: first 2 degrees, then 1.
+  for (const [index, lat] of [40, 42, 43].entries()) {
+    const waypoint = items(page, 'Waypoints').nth(index);
+    await waypoint.getByLabel('Latitude').fill(String(lat));
+    await waypoint.getByLabel('Longitude').fill('12');
+  }
+  await page.getByLabel('Speed (kt)').fill('450');
+  await page.getByLabel('Speed multiplier').fill('4');
+  await expect(items(page, 'Waypoints').nth(0)).not.toContainText('NM');
+  await expect(items(page, 'Waypoints').nth(1)).toContainText('120 NM from waypoint 1');
+  await expect(items(page, 'Waypoints').nth(2)).toContainText('60.0 NM from waypoint 2');
+  // 180 NM at 1800 kt.
+  const summary = page.getByLabel('Route length');
+  await expect(summary).toHaveText('180 NM, arrives at 6:00');
+  await page.getByLabel('Speed multiplier').fill('1');
+  await expect(summary).toHaveText('180 NM, arrives at 24:01, after the run has ended (10:00)');
+  await page.getByLabel('Speed (kt)').fill('');
+  await expect(summary).toHaveText('180 NM');
+});
+
 test('target altitude can be left empty', async ({ page, request }) => {
   await openCopy(page, request, 'No target');
   await items(page, 'Aircraft').first().getByRole('button').click();

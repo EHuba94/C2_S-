@@ -124,6 +124,17 @@ button:disabled {
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib a {
   color: var(--accent);
 }
+/* Forms may cover the scale, and clicks on it reach the map. */
+.maplibregl-map .maplibregl-ctrl-bottom-left {
+  z-index: 0;
+}
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-scale {
+  background: rgb(10 20 36 / 85%);
+  border-color: var(--text);
+  color: var(--text);
+  font-size: 12px;
+  pointer-events: none;
+}
 .icon {
   width: 18px;
   height: 18px;
@@ -559,6 +570,10 @@ button:disabled {
 .waypoints li > * {
   display: inline-grid;
   vertical-align: bottom;
+}
+.waypoints li > .hint {
+  display: block;
+  margin-bottom: 4px;
 }
 .waypoints .field {
   width: 110px;
